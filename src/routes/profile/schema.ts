@@ -5,9 +5,11 @@ import { dbMovieSchema } from '../../db/model/movie.ts';
 import { PROFILE_EXPORT_VERSION } from '../../util/profile.ts';
 
 export const generateShareImageSchema = z.object({
-  query: z.object({
-    theme: z.enum(['dark', 'light']).default('dark'),
-  }),
+  body: z
+    .object({
+      theme: z.enum(['dark', 'light']).default('dark'),
+    })
+    .default({ theme: 'dark' }),
 });
 
 export const deleteAccountSchema = z.object({

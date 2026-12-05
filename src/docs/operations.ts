@@ -438,7 +438,7 @@ export const operations: Operation[] = [
     responses: { 200: responses.profile },
   },
   {
-    method: 'get',
+    method: 'post',
     path: '/profile/share',
     tag: 'profile',
     summary: 'Share user profile',

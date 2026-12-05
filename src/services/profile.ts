@@ -183,7 +183,7 @@ export const generateShareImage = async (
   }
 
   const imageBuffer = await renderShareImage({
-    theme: res.locals.input.query.theme,
+    theme: res.locals.input.body.theme,
     username,
     bookTitles,
     movieTitles,

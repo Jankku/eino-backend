@@ -21,7 +21,7 @@ import { config } from '../../config.ts';
 export const profileRouterV2 = express.Router();
 
 profileRouterV2.get('/', getProfileV2);
-profileRouterV2.get('/share', validateSchema(generateShareImageSchema), generateShareImage);
+profileRouterV2.post('/share', validateSchema(generateShareImageSchema), generateShareImage);
 profileRouterV2.post('/profilepicture', withProfilePictureUpload(saveProfilePicture));
 profileRouterV2.delete('/profilepicture', deleteProfilePicture);
 profileRouterV2.post(
