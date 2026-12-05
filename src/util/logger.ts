@@ -18,6 +18,8 @@ export const Logger = createLogger({
     format.errors({ stack: true }),
     config.isProduction ? format.json() : readableFormat,
   ),
+  // winston types Console as an interface, but it is a real TransportStream instance.
+  // oxlint-disable-next-line typescript/no-unsafe-class-instance-assignment
   transports: [new transports.Console()],
 });
 
