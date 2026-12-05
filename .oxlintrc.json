@@ -35,6 +35,12 @@
         "unicorn/filename-case": "off",
         "@typescript-eslint/require-await": "off"
       }
+    },
+    {
+      "files": ["test/**/*.ts"],
+      "rules": {
+        "typescript/no-floating-promises": "off"
+      }
     }
   ],
   "rules": {
