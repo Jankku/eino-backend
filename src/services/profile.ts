@@ -9,6 +9,7 @@ import {
 } from '../db/users.ts';
 import { ErrorWithStatus, SecurityErrorWithStatus } from '../util/errorhandler.ts';
 import * as fs from 'node:fs/promises';
+import crypto from 'node:crypto';
 import { success } from '../util/response.ts';
 import { Logger } from '../util/logger.ts';
 import { getAllBooks, getTop10BookTitles } from '../db/books.ts';
@@ -26,10 +27,9 @@ import type {
 import {
   booksCs,
   booksListCs,
-  calculateBookHash,
-  calculateMovieHash,
   moviesCs,
   moviesListCs,
+  PROFILE_EXPORT_VERSION,
 } from '../util/profile.ts';
 import { config } from '../config.ts';
 import type { TypedResponse } from '../util/zod.ts';
@@ -235,7 +235,7 @@ export const exportProfileData = async (
   );
 
   res.status(200).json({
-    version: 5,
+    version: PROFILE_EXPORT_VERSION,
     profile: {
       ...profile.userInfo,
       stats: {
@@ -279,49 +279,30 @@ export const importProfileData = async (
       );
     }
 
-    const bookHashMap = Object.fromEntries(
-      body.books.map((book) => [calculateBookHash(book), book]),
-    );
-    const movieHashMap = Object.fromEntries(
-      body.movies.map((movie) => [calculateMovieHash(movie), movie]),
-    );
+    // Fresh IDs keep each item paired with its own list data, duplicates included, and
+    // avoid colliding with the exported IDs, which may still exist.
+    const books = body.books.map((book) => ({
+      ...book,
+      book_id: crypto.randomUUID(),
+      user_id: userId,
+    }));
+    const movies = body.movies.map((movie) => ({
+      ...movie,
+      movie_id: crypto.randomUUID(),
+      user_id: userId,
+    }));
 
-    const mapBooks = body.books.map((book) => ({ ...book, user_id: userId }));
-    const mapMovies = body.movies.map((movie) => ({ ...movie, user_id: userId }));
-
-    if (mapBooks.length > 0) {
-      // Insert books to books table
-      const newBooks = await t.many(pgp.helpers.insert(mapBooks, booksCs) + ' RETURNING *');
-
-      // Map inserted books to be compatible with user_book_list table
-      const bookListItems = newBooks.map((book) => ({
-        // oxlint-disable-next-line @typescript-eslint/no-unsafe-argument
-        ...bookHashMap[calculateBookHash(book)],
-        book_id: book.book_id,
-      }));
-
-      // Insert mapped books to user_book_list table
-      const insertBookList = pgp.helpers.insert(bookListItems, booksListCs);
-      await t.none(insertBookList);
+    if (books.length > 0) {
+      await t.none(pgp.helpers.insert(books, booksCs));
+      await t.none(pgp.helpers.insert(books, booksListCs));
     }
 
-    if (mapMovies.length > 0) {
-      // Insert movies to movies table
-      const newMovies = await t.many(pgp.helpers.insert(mapMovies, moviesCs) + ' RETURNING *');
-
-      // Map inserted movies to be compatible with user_movie_list table
-      const movieListItems = newMovies.map((movie) => ({
-        // oxlint-disable-next-line @typescript-eslint/no-unsafe-argument
-        ...movieHashMap[calculateMovieHash(movie)],
-        movie_id: movie.movie_id,
-      }));
-
-      // Insert mapped movies to user_movie_list table
-      const insertMovieList = pgp.helpers.insert(movieListItems, moviesListCs);
-      await t.none(insertMovieList);
+    if (movies.length > 0) {
+      await t.none(pgp.helpers.insert(movies, moviesCs));
+      await t.none(pgp.helpers.insert(movies, moviesListCs));
     }
 
-    if (mapBooks.length > 0 || mapMovies.length > 0) {
+    if (books.length > 0 || movies.length > 0) {
       await addAudit(t, {
         actor_user_id: userId,
         username,

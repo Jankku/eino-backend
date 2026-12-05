@@ -1,44 +1,46 @@
-import crypto from 'node:crypto';
-import type { Book } from '../db/model/book.ts';
-import type { Movie } from '../db/model/movie.ts';
+/* oxlint-disable unicorn/no-null -- Optional fields missing from an import are stored as SQL NULL. */
 import { pgp } from '../db/config.ts';
 
 export const booksCs = new pgp.helpers.ColumnSet(
   [
+    'book_id',
     'isbn',
     'title',
     'author',
     'publisher',
-    'image_url',
+    { name: 'image_url', def: null },
     'pages',
     'year',
-    'language_code',
+    { name: 'language_code', def: null },
     'user_id',
   ],
   { table: 'books' },
 );
 
 export const booksListCs = new pgp.helpers.ColumnSet(
-  ['book_id', 'status', 'score', 'note', 'start_date', 'end_date'],
+  ['book_id', 'status', 'score', { name: 'note', def: null }, 'start_date', 'end_date'],
   { table: 'user_book_list' },
 );
 
 export const moviesCs = new pgp.helpers.ColumnSet(
-  ['title', 'studio', 'director', 'writer', 'image_url', 'duration', 'year', 'user_id'],
+  [
+    'movie_id',
+    'title',
+    'studio',
+    'director',
+    'writer',
+    { name: 'image_url', def: null },
+    'duration',
+    'year',
+    'user_id',
+  ],
   { table: 'movies' },
 );
 
 export const moviesListCs = new pgp.helpers.ColumnSet(
-  ['movie_id', 'status', 'score', 'note', 'start_date', 'end_date'],
+  ['movie_id', 'status', 'score', { name: 'note', def: null }, 'start_date', 'end_date'],
   { table: 'user_movie_list' },
 );
 
-export const calculateBookHash = (book: Book) => {
-  const hash = `${book.isbn}${book.title}${book.author}${book.publisher}${book.image_url}${book.pages}${book.year}`;
-  return crypto.createHash('md5').update(hash).digest('hex');
-};
-
-export const calculateMovieHash = (movie: Movie) => {
-  const hash = `${movie.title}${movie.studio}${movie.director}${movie.writer}${movie.image_url}${movie.duration}${movie.year}`;
-  return crypto.createHash('md5').update(hash).digest('hex');
-};
+// Bumped whenever the export format changes; imports from newer versions are rejected.
+export const PROFILE_EXPORT_VERSION = 5;
