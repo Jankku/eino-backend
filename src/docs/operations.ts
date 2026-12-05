@@ -141,6 +141,19 @@ export const operations: Operation[] = [
       503: { description: 'Service is starting, shutting down, or the database is unavailable' },
     },
   },
+  {
+    method: 'post',
+    path: '/csp-report',
+    tag: 'security',
+    summary: 'Receive Content-Security-Policy violation reports',
+    description:
+      'Browsers post CSP violation reports here, either as application/reports+json (report-to) or application/csp-report (report-uri). Reports are filtered, deduplicated and logged. Always returns 204 for well-formed JSON, including reports that are ignored or rate limited.',
+    responses: {
+      204: { description: 'Report received' },
+      400: { description: 'Body is not valid JSON' },
+      413: { description: 'Body is larger than 32 KB' },
+    },
+  },
 
   {
     method: 'get',
