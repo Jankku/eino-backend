@@ -41,8 +41,12 @@ export const userBulletins = async (_: Request, res: TypedResponse) => {
           return Boolean(user.email && !user.email_verified_on);
         }
         case 'account_anniversary': {
-          const diff = DateTime.now().diff(DateTime.fromJSDate(user.created_on), 'days');
-          return Math.trunc(diff.days) % 365 === 0;
+          // Same calendar day in a later year. Luxon moves 29 February to 28 February in
+          // non-leap years.
+          const now = DateTime.now();
+          const created = DateTime.fromJSDate(user.created_on);
+          const years = now.year - created.year;
+          return years >= 1 && created.plus({ years }).hasSame(now, 'day');
         }
         default: {
           Logger.warn(`Unknown bulletin condition: ${condition}`);
