@@ -5,6 +5,7 @@ import { errorMessages } from '../../util/errormessages.ts';
 import {
   dateSchema,
   nonEmptyString,
+  nullableDateSchema,
   optionalEmailSchema,
   usernameSchema,
 } from '../../util/zodschema.ts';
@@ -44,10 +45,10 @@ export const editUserSchema = z.object({
   body: z.object({
     username: usernameSchema,
     email: optionalEmailSchema,
-    email_verified_on: dateSchema.nullable(),
+    email_verified_on: nullableDateSchema,
     role_id: z.int32().positive(),
     profile_picture_path: z.string().nullable(),
-    totp_enabled_on: dateSchema.nullable(),
+    totp_enabled_on: nullableDateSchema,
   }),
 });
 
@@ -75,6 +76,11 @@ export const deleteUserSchema = z.object({
   }),
 });
 
+export const bulletinVisibilitySchema = z.enum(bulletinVisibilities).meta({
+  description:
+    'public for everyone, authenticated for all signed-in users, user for selected recipients, or condition for users meeting a condition.',
+});
+
 const bulletinSchema = z
   .object({
     body: z.object({
@@ -82,9 +88,16 @@ const bulletinSchema = z
       message: z.string().nullish().default(null),
       name: z.string().nullish().default(null),
       type: z.enum(bulletinTypes),
-      visibility: z.enum(bulletinVisibilities),
-      visibleToUserIds: z.array(z.uuid()).nullish(),
-      condition: z.enum(bulletinConditions).nullish().default(null),
+      visibility: bulletinVisibilitySchema,
+      visibleToUserIds: z
+        .array(z.uuid())
+        .nullish()
+        .meta({ description: 'Recipients. Required when visibility is user.' }),
+      condition: z
+        .enum(bulletinConditions)
+        .nullish()
+        .default(null)
+        .meta({ description: 'Required when visibility is condition.' }),
       start_date: dateSchema,
       end_date: dateSchema,
     }),

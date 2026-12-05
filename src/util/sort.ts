@@ -53,6 +53,11 @@ export const itemSorter = (options: Parameters<typeof compareItems>[0]) => {
 
 const operatorSchema = z.enum(['=', '>', '<']);
 
+export const filterDescription =
+  "key:operator:value, e.g. 'score:>:5', 'title:=:1984', 'start_date:>:2025-01-01', " +
+  "'created_on:<:2026-01-01T12:30:00Z'. Text fields support equality; numbers and dates " +
+  'support =, >, <. Date-only values compare calendar days; ISO timestamps compare instants.';
+
 const dateValue = (value: unknown): number | undefined => {
   if (isDate(value)) return value.getTime();
   if (

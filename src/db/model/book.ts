@@ -11,7 +11,7 @@ import {
   scoreSchema,
   sortOrderSchema,
 } from '../../util/zodschema.ts';
-import { parseFilter } from '../../util/sort.ts';
+import { filterDescription, parseFilter } from '../../util/sort.ts';
 
 export const bookSchema = z.object({
   isbn: fixedStringSchema,
@@ -65,7 +65,8 @@ export const bookSortSchema = z.object({
         dateKeySchema: bookDateKeySchema,
       }),
     )
-    .optional(),
+    .optional()
+    .meta({ description: filterDescription }),
   sort: bookSortableKeySchema.default('title'),
   order: sortOrderSchema,
 });

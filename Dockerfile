@@ -19,6 +19,5 @@ RUN apk add --no-cache cairo jpeg pango && mkdir -p /home/node/eino/profilepictu
 COPY --chown=node:node package*.json docker-entrypoint.sh ./
 COPY --chown=node:node --from=production-dependencies /home/node/eino/node_modules ./node_modules
 COPY --chown=node:node --from=build /home/node/eino/src/fonts ./src/fonts
-COPY --chown=node:node --from=build /home/node/eino/src/docs-*.yaml ./src/
 COPY --chown=node:node --from=build /home/node/eino/dist ./dist
 USER node

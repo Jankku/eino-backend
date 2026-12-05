@@ -9,8 +9,14 @@ const positiveInteger = z
 
 export const paginationSchema = z
   .object({
-    page: positiveInteger.optional(),
-    pageSize: positiveInteger.pipe(z.number().max(100)).optional(),
+    page: positiveInteger.optional().meta({
+      description:
+        'Page number, starting from 1. Without page or pageSize, every item is returned.',
+    }),
+    pageSize: positiveInteger
+      .pipe(z.number().max(100))
+      .optional()
+      .meta({ description: 'Items per page, at most 100. Defaults to 50.' }),
   })
   .transform(({ page, pageSize }) =>
     page === undefined && pageSize === undefined

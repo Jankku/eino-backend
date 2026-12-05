@@ -6,12 +6,20 @@ export const dateStringSchema = z.string().refine((arg) => {
   return arg ? !Number.isNaN(new Date(arg).getTime()) : false;
 });
 
-export const dateSchema = z.preprocess((arg) => {
+const toDate = (arg: unknown) => {
   if (typeof arg == 'string' || arg instanceof Date) {
     return new Date(arg);
   }
   return arg;
-}, z.date()) as z.ZodType<Date>;
+};
+
+export const dateSchema = z.preprocess(toDate, z.date()) as z.ZodType<Date>;
+
+// Wrapping dateSchema in nullable() would document the field as optional.
+export const nullableDateSchema = z.preprocess(
+  toDate,
+  z.date().nullable(),
+) as z.ZodType<Date | null>;
 
 export const nonEmptyString = z.string().min(1);
 

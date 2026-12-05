@@ -10,7 +10,7 @@ import {
   sortOrderSchema,
 } from '../../util/zodschema.ts';
 import { movieStatusEnum } from './moviestatus.ts';
-import { parseFilter } from '../../util/sort.ts';
+import { filterDescription, parseFilter } from '../../util/sort.ts';
 
 export const movieSchema = z.object({
   title: fixedStringSchema,
@@ -63,7 +63,8 @@ export const movieSortSchema = z.object({
         dateKeySchema: movieDateKeySchema,
       }),
     )
-    .optional(),
+    .optional()
+    .meta({ description: filterDescription }),
   sort: movieSortableKeySchema.default('title'),
   order: sortOrderSchema,
 });
