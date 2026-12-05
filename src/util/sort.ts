@@ -12,16 +12,36 @@ const isNumber = (value: unknown): value is number =>
   typeof value === 'number' && !Number.isNaN(value);
 
 const collator = new Intl.Collator('en');
-const stringSort = (a: string, b: string, order: SortOrder) => {
-  return order === 'ascending' ? collator.compare(a, b) : collator.compare(b, a);
+
+const compareNumbersAscending = (a: number, b: number) => (a < b ? -1 : a > b ? 1 : 0);
+
+// Types are ranked so the order stays total even if a key holds values of mixed types.
+// Null, empty strings, NaN and invalid dates are missing values.
+type SortKey = { rank: 0 | 1; value: number } | { rank: 2; value: string };
+
+const toSortKey = (value: unknown): SortKey | undefined => {
+  if (isDate(value)) return { rank: 0, value: value.getTime() };
+  if (isNumber(value)) return { rank: 1, value };
+  if (isString(value)) return { rank: 2, value };
+  return undefined;
 };
 
-const numberSort = (a: number, b: number, order: SortOrder) => {
-  return order === 'ascending' ? a - b : b - a;
+const compareSortKeys = (a: SortKey, b: SortKey): number => {
+  if (a.rank === 2 && b.rank === 2) return collator.compare(a.value, b.value);
+  if (a.rank !== 2 && b.rank !== 2 && a.rank === b.rank) {
+    return compareNumbersAscending(a.value, b.value);
+  }
+  return compareNumbersAscending(a.rank, b.rank);
 };
 
-const dateSort = (a: Date, b: Date, order: SortOrder) => {
-  return order === 'ascending' ? a.getTime() - b.getTime() : b.getTime() - a.getTime();
+const compareValues = (a: unknown, b: unknown, order: SortOrder): number => {
+  const aKey = toSortKey(a);
+  const bKey = toSortKey(b);
+  // Missing values sort last in either order, like NULLS LAST in the paginated queries.
+  if (!aKey || !bKey) return Number(!aKey) - Number(!bKey);
+
+  const result = compareSortKeys(aKey, bKey);
+  return order === 'ascending' ? result : -result;
 };
 
 const compareItems = ({
@@ -34,15 +54,7 @@ const compareItems = ({
   b: Record<string, unknown>;
   sort: string;
   order: SortOrder;
-}) => {
-  if (isDate(a[sort]) && isDate(b[sort])) {
-    return dateSort(a[sort], b[sort], order);
-  }
-  if (isString(a[sort]) && isString(b[sort])) {
-    return stringSort(a[sort], b[sort], order);
-  }
-  return isNumber(a[sort]) && isNumber(b[sort]) ? numberSort(a[sort], b[sort], order) : 0;
-};
+}) => compareValues(a[sort], b[sort], order);
 
 export const itemSorter = (options: Parameters<typeof compareItems>[0]) => {
   const result = compareItems(options);
