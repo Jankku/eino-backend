@@ -129,6 +129,18 @@ export const operations: Operation[] = [
     summary: 'Get API docs as JSON',
     responses: { 200: { description: 'OpenAPI document', mediaType: 'application/json' } },
   },
+  {
+    method: 'get',
+    path: '/health',
+    tag: 'health',
+    summary: 'Check service health',
+    description:
+      'Returns 200 when the service is ready and the database answers. Returns 503 while starting, shutting down, or when the database is unavailable.',
+    responses: {
+      200: { description: 'Service is healthy', mediaType: 'application/json' },
+      503: { description: 'Service is starting, shutting down, or the database is unavailable' },
+    },
+  },
 
   {
     method: 'get',

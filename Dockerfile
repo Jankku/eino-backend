@@ -21,3 +21,8 @@ COPY --chown=node:node --from=production-dependencies /home/node/eino/node_modul
 COPY --chown=node:node --from=build /home/node/eino/src/fonts ./src/fonts
 COPY --chown=node:node --from=build /home/node/eino/dist ./dist
 USER node
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+  CMD wget -qO /dev/null "http://127.0.0.1:${PORT:-5000}/api/v2/health" || exit 1
+
+ENTRYPOINT ["/home/node/eino/docker-entrypoint.sh"]

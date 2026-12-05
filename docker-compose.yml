@@ -10,9 +10,9 @@ services:
     environment:
       NODE_ENV: production
     env_file: .env
-    entrypoint: '/bin/ash docker-entrypoint.sh'
     depends_on:
-      - database
+      database:
+        condition: service_healthy
     volumes:
       - profilepicture:/home/node/eino/profilepicture/
 
@@ -21,6 +21,12 @@ services:
     image: postgres:17
     restart: unless-stopped
     env_file: .env
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
     volumes:
       - database-data:/var/lib/postgresql/data/
 

@@ -7,6 +7,7 @@ type JsonSchema = JSONSchema.JSONSchema;
 
 const tags = [
   { name: 'docs', description: 'Documentation endpoints' },
+  { name: 'health', description: 'Service health endpoints' },
   { name: 'admin', description: 'Admin endpoints' },
   { name: 'auth', description: 'Authentication endpoints' },
   { name: 'email', description: 'Email endpoints' },

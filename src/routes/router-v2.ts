@@ -14,6 +14,9 @@ import { userEnabled } from '../middleware/userenabled.ts';
 import { bulletinsRouter } from './bulletins/index.ts';
 import { openApiDocument } from '../docs/index.ts';
 import { swaggerUiCss, swaggerUiFavicon } from '../docs/swagger-theme.ts';
+import { db } from '../db/config.ts';
+import { Logger } from '../util/logger.ts';
+import { ErrorWithStatus } from '../util/errorhandler.ts';
 
 export const routerV2 = express.Router();
 
@@ -29,6 +32,18 @@ routerV2.use('/docs', swaggerUi.serveFiles(openApiDocument, swaggerUiOptions));
 routerV2.get('/docs', swaggerUi.setup(openApiDocument, swaggerUiOptions));
 routerV2.get('/docs.json', (_, res) => {
   res.json(openApiDocument);
+});
+
+// Container health probe. Starting and draining are already answered with 503 by the
+// availability check in app.ts, so this only confirms the database answers.
+routerV2.get('/health', async (_, res) => {
+  try {
+    await db.one('SELECT 1');
+  } catch (error) {
+    Logger.warn('Health check failed', { error: error instanceof Error ? error.message : error });
+    throw new ErrorWithStatus(503, 'unhealthy', 'Database unavailable');
+  }
+  res.status(200).json({ status: 'ok' });
 });
 
 routerV2.use('/auth', authRouter);
