@@ -139,7 +139,7 @@ export const editUser = async (_: Request, res: TypedResponse<typeof editUserSch
   if (retiredPfpPath) {
     await removeRetiredProfilePicture(retiredPfpPath);
   }
-  res.status(200).json(success([{ name: 'user_updated', message: 'User updated successfully' }]));
+  res.status(200).json(success([{ name: 'user_updated', message: 'User updated' }]));
 };
 
 export const enableUser = async (_: Request, res: TypedResponse<typeof enableUserSchema>) => {
@@ -161,7 +161,7 @@ export const enableUser = async (_: Request, res: TypedResponse<typeof enableUse
       record_id: user.user_id,
     });
   });
-  res.status(200).json(success([{ name: 'user_enabled', message: 'User enabled successfully' }]));
+  res.status(200).json(success([{ name: 'user_enabled', message: 'User enabled' }]));
 };
 
 export const disableUser = async (_: Request, res: TypedResponse<typeof disableUserSchema>) => {
@@ -184,7 +184,7 @@ export const disableUser = async (_: Request, res: TypedResponse<typeof disableU
       record_id: user.user_id,
     });
   });
-  res.status(200).json(success([{ name: 'user_disabled', message: 'User disabled successfully' }]));
+  res.status(200).json(success([{ name: 'user_disabled', message: 'User disabled' }]));
 };
 
 export const revokeUserSessions = async (
@@ -207,9 +207,7 @@ export const revokeUserSessions = async (
       record_id: user.user_id,
     });
   });
-  res
-    .status(200)
-    .json(success([{ name: 'sessions_revoked', message: 'User sessions revoked successfully' }]));
+  res.status(200).json(success([{ name: 'sessions_revoked', message: 'User sessions revoked' }]));
 };
 
 export const deleteUser = async (_: Request, res: TypedResponse<typeof deleteUserSchema>) => {
@@ -237,7 +235,7 @@ export const deleteUser = async (_: Request, res: TypedResponse<typeof deleteUse
   if (profilePicturePath) {
     await removeRetiredProfilePicture(profilePicturePath);
   }
-  res.status(200).json(success([{ name: 'user_deleted', message: 'User deleted successfully' }]));
+  res.status(200).json(success([{ name: 'user_deleted', message: 'User deleted' }]));
 };
 
 export const getBulletins = async (_: Request, res: TypedResponse) => {
@@ -267,9 +265,7 @@ export const postBulletin = async (_: Request, res: TypedResponse<typeof createB
       new_data: await getBulletinForAudit(t, bulletinId),
     });
   });
-  res
-    .status(200)
-    .json(success([{ name: 'bulletin_created', message: 'Bulletin created successfully' }]));
+  res.status(200).json(success([{ name: 'bulletin_created', message: 'Bulletin created' }]));
 };
 
 export const editBulletin = async (_: Request, res: TypedResponse<typeof editBulletinSchema>) => {
@@ -293,9 +289,7 @@ export const editBulletin = async (_: Request, res: TypedResponse<typeof editBul
       new_data: await getBulletinForAudit(t, bulletinId),
     });
   });
-  res
-    .status(200)
-    .json(success([{ name: 'bulletin_updated', message: 'Bulletin updated successfully' }]));
+  res.status(200).json(success([{ name: 'bulletin_updated', message: 'Bulletin updated' }]));
 };
 
 export const removeBulletin = async (
@@ -315,9 +309,7 @@ export const removeBulletin = async (
       old_data: oldBulletin,
     });
   });
-  res
-    .status(200)
-    .json(success([{ name: 'bulletin_deleted', message: 'Bulletin deleted successfully' }]));
+  res.status(200).json(success([{ name: 'bulletin_deleted', message: 'Bulletin deleted' }]));
 };
 
 export const getDiscordIntegration = async (_: Request, res: TypedResponse) => {

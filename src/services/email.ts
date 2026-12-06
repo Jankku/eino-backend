@@ -62,7 +62,7 @@ export const updateEmail = async (_: Request, res: TypedResponse<typeof updateEm
         old_data: { email: user.email },
         new_data: { email: undefined },
       });
-      return { name: 'email_removed', message: 'Email successfully removed' };
+      return { name: 'email_removed', message: 'Email removed' };
     }
 
     // Not checked against other accounts so the response doesn't reveal whether the address
@@ -236,7 +236,5 @@ export const verifyEmail = async (_: Request, res: TypedResponse<typeof verifyEm
     });
   });
 
-  res
-    .status(200)
-    .json(success([{ name: 'email_verified', message: 'Email successfully verified' }]));
+  res.status(200).json(success([{ name: 'email_verified', message: 'Email verified' }]));
 };

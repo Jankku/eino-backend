@@ -149,9 +149,7 @@ export const deleteAccount = async (_: Request, res: TypedResponse<typeof delete
     await removeRetiredProfilePicture(profilePicturePath);
   }
 
-  res
-    .status(200)
-    .json(success([{ name: 'account_deleted', message: 'Account successfully deleted' }]));
+  res.status(200).json(success([{ name: 'account_deleted', message: 'Account deleted' }]));
 };
 
 export const generateShareImage = async (
