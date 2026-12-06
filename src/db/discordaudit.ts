@@ -20,8 +20,11 @@ export const getDiscordAuditStatus = async (t: ITask<unknown>) => {
       (SELECT COUNT(*) FROM discord_audit_queue) AS pending_count
     FROM discord_audit_settings WHERE id = true
   `);
+  const availableActions: readonly string[] = Object.values(auditAction);
   return {
     ...settings,
+    // Drop retired actions so the returned settings can be saved back unchanged.
+    actions: settings.actions.filter((action) => availableActions.includes(action)),
     webhook_configured: Boolean(config.DISCORD_AUDIT_LOG_WEBHOOK_URL),
     available_actions: Object.values(auditAction),
   };
