@@ -11,9 +11,12 @@ type DbVerification = {
   period: number;
   created_on: Date;
   expires_on?: Date;
+  last_used_counter: number | null;
 };
 
-type Verification = Omit<DbVerification, 'id' | 'created_on'> & { created_on?: Date };
+type Verification = Omit<DbVerification, 'id' | 'created_on' | 'last_used_counter'> & {
+  created_on?: Date;
+};
 
 type VerificationKey =
   | { userId: string; type: '2fa' }
@@ -61,5 +64,15 @@ export const deleteVerifications = async (
   await t.none({
     text: `DELETE FROM verifications WHERE user_id = $1 AND type = $2`,
     values: [userId, type],
+  });
+};
+
+export const setVerificationLastUsedCounter = async (
+  t: ITask<unknown>,
+  { id, counter }: { id: string; counter: number },
+) => {
+  await t.none({
+    text: `UPDATE verifications SET last_used_counter = $2 WHERE id = $1`,
+    values: [id, counter],
   });
 };

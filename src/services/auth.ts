@@ -39,12 +39,7 @@ import type {
   resetPasswordSchema,
 } from '../routes/auth/index.ts';
 import { addVerification, deleteVerifications, findVerification } from '../db/verification.ts';
-import {
-  dummyEmailVerification,
-  generateTOTP,
-  validateEmailOTP,
-  validateTOTP,
-} from '../util/totp.ts';
+import { dummyEmailVerification, generateTOTP, validateEmailOTP } from '../util/totp.ts';
 import QRCode from 'qrcode';
 import { DateTime } from 'luxon';
 import { isVerificationExpired } from '../util/verification.ts';
@@ -54,6 +49,7 @@ import { resetPasswordTemplate } from '../util/emailtemplates.ts';
 import { addAudit } from '../db/audit.ts';
 import { getDefaultRoleId } from '../db/role.ts';
 import { auditSecurityFailure } from '../util/securityaudit.ts';
+import { verifyTwoFactorCode } from '../util/twofactor.ts';
 import { generatePasswordHash, shouldUpgradePassword, verifyPassword } from '../util/password.ts';
 
 export const register = async (_: Request, res: TypedResponse<typeof registerSchema>) => {
@@ -114,18 +110,12 @@ export const login = async (_: Request, res: TypedResponse<typeof loginSchema>) 
         throw new ErrorWithStatus(422, 'otp_required', errorMessages.OTP_REQUIRED);
       }
 
-      const verification = await findVerification(t, {
+      await verifyTwoFactorCode(t, {
         userId: currentUser.user_id,
-        type: '2fa',
+        code: twoFactorCode,
+        operation: 'login',
+        error: { name: 'authentication_error', message: 'Incorrect one-time password' },
       });
-      if (!verification || !validateTOTP({ otp: twoFactorCode, ...verification })) {
-        throw new SecurityErrorWithStatus(
-          422,
-          'authentication_error',
-          'Incorrect one-time password',
-          { operation: 'login', reason: 'invalid_otp', targetUserId: currentUser.user_id },
-        );
-      }
     }
 
     await updateLastLogin(t, currentUser.user_id);
@@ -361,6 +351,7 @@ const validatePasswordReset = async (
   t: ITask<unknown>,
   user: User | null | undefined,
   { email, newPassword, otp, twoFactorCode }: ResetPasswordInput,
+  { consume }: { consume: boolean },
 ): Promise<User> => {
   // Queried without an account too, so unknown addresses take the same path.
   const verification = await findVerification(t, {
@@ -393,17 +384,13 @@ const validatePasswordReset = async (
       });
     }
 
-    const twoFactorVerification = await findVerification(t, {
+    await verifyTwoFactorCode(t, {
       userId: user.user_id,
-      type: '2fa',
+      code: twoFactorCode,
+      operation: 'password_reset',
+      error: { name: 'reset_password_error', message: 'Incorrect two-factor code' },
+      consume,
     });
-    if (!twoFactorVerification || !validateTOTP({ otp: twoFactorCode, ...twoFactorVerification })) {
-      throw new SecurityErrorWithStatus(422, 'reset_password_error', 'Incorrect two-factor code', {
-        operation: 'password_reset',
-        reason: 'invalid_otp',
-        targetUserId: user.user_id,
-      });
-    }
   }
 
   const { isStrong, error } = getPasswordStrength({ password: newPassword });
@@ -423,7 +410,7 @@ export const resetPassword = async (_: Request, res: TypedResponse<typeof resetP
 
   // Validated first so invalid codes never cost a hash.
   await db.task('resetPassword', async (t) =>
-    validatePasswordReset(t, await findUserByEmail(t, input.email), input),
+    validatePasswordReset(t, await findUserByEmail(t, input.email), input, { consume: false }),
   );
   // Hashed outside any transaction so no connection or row lock is held during the KDF.
   const hashedPassword = await generatePasswordHash(input.newPassword);
@@ -434,6 +421,7 @@ export const resetPassword = async (_: Request, res: TypedResponse<typeof resetP
       t,
       await findUserByEmailForUpdate(t, input.email),
       input,
+      { consume: true },
     );
 
     await updatePassword(t, { userId: user.user_id, hashedPassword });
@@ -507,14 +495,12 @@ export const enable2FA = async (_: Request, res: TypedResponse<typeof enable2FAS
       throw new ErrorWithStatus(422, '2fa_error', '2FA already enabled');
     }
 
-    const verification = await findVerification(t, { userId, type: '2fa' });
-    if (!verification || !validateTOTP({ otp: twoFactorCode, ...verification })) {
-      throw new SecurityErrorWithStatus(422, '2fa_error', 'Incorrect two-factor code', {
-        operation: 'two_factor_enable',
-        reason: 'invalid_otp',
-        targetUserId: user.user_id,
-      });
-    }
+    await verifyTwoFactorCode(t, {
+      userId,
+      code: twoFactorCode,
+      operation: 'two_factor_enable',
+      error: { name: '2fa_error', message: 'Incorrect two-factor code' },
+    });
 
     await enableTOTP(t, user.user_id);
     const updatedUser = await incrementTokenVersion(t, user.user_id);
@@ -550,14 +536,12 @@ export const disable2FA = async (_: Request, res: TypedResponse<typeof enable2FA
       throw new ErrorWithStatus(422, '2fa_error', '2FA not enabled');
     }
 
-    const verification = await findVerification(t, { userId, type: '2fa' });
-    if (!verification || !validateTOTP({ otp: twoFactorCode, ...verification })) {
-      throw new SecurityErrorWithStatus(422, '2fa_error', 'Incorrect two-factor code', {
-        operation: 'two_factor_disable',
-        reason: 'invalid_otp',
-        targetUserId: user.user_id,
-      });
-    }
+    await verifyTwoFactorCode(t, {
+      userId,
+      code: twoFactorCode,
+      operation: 'two_factor_disable',
+      error: { name: '2fa_error', message: 'Incorrect two-factor code' },
+    });
 
     await deleteVerifications(t, { userId, type: '2fa' });
     await disableTOTP(t, user.user_id);

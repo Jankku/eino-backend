@@ -1,7 +1,8 @@
 import type { Request } from 'express';
 import { success } from '../util/response.ts';
 import { ErrorWithStatus, SecurityErrorWithStatus } from '../util/errorhandler.ts';
-import { generateTOTP, validateEmailOTP, validateTOTP } from '../util/totp.ts';
+import { generateTOTP, validateEmailOTP } from '../util/totp.ts';
+import { verifyTwoFactorCode } from '../util/twofactor.ts';
 import { addVerification, deleteVerifications, findVerification } from '../db/verification.ts';
 import {
   getUserByIdForUpdate,
@@ -34,20 +35,12 @@ export const updateEmail = async (_: Request, res: TypedResponse<typeof updateEm
         });
       }
 
-      const twoFactorVerification = await findVerification(t, {
+      await verifyTwoFactorCode(t, {
         userId,
-        type: '2fa',
+        code: twoFactorCode,
+        operation: 'email_update',
+        error: { name: 'update_email_error', message: 'Incorrect two-factor code' },
       });
-      if (
-        !twoFactorVerification ||
-        !validateTOTP({ otp: twoFactorCode, ...twoFactorVerification })
-      ) {
-        throw new SecurityErrorWithStatus(422, 'update_email_error', 'Incorrect two-factor code', {
-          operation: 'email_update',
-          reason: 'invalid_otp',
-          targetUserId: userId,
-        });
-      }
     }
 
     // Codes sent to the previous address must not verify a new one.

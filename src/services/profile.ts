@@ -33,8 +33,7 @@ import {
 } from '../util/profile.ts';
 import { config } from '../config.ts';
 import type { TypedResponse } from '../util/zod.ts';
-import { findVerification } from '../db/verification.ts';
-import { validateTOTP } from '../util/totp.ts';
+import { verifyTwoFactorCode } from '../util/twofactor.ts';
 import { addAudit, getAuditsByActorUserId, redactUserAudits } from '../db/audit.ts';
 import {
   generateProfilePicturePath,
@@ -114,21 +113,12 @@ export const deleteAccount = async (_: Request, res: TypedResponse<typeof delete
         });
       }
 
-      const twoFactorVerification = await findVerification(t, {
+      await verifyTwoFactorCode(t, {
         userId: user.user_id,
-        type: '2fa',
+        code: twoFactorCode,
+        operation: 'account_delete',
+        error: { name: 'delete_account_error', message: 'Incorrect two-factor code' },
       });
-      if (
-        !twoFactorVerification ||
-        !validateTOTP({ otp: twoFactorCode, ...twoFactorVerification })
-      ) {
-        throw new SecurityErrorWithStatus(
-          422,
-          'delete_account_error',
-          'Incorrect two-factor code',
-          { operation: 'account_delete', reason: 'invalid_otp', targetUserId: res.locals.userId },
-        );
-      }
     }
 
     await t.none('DELETE FROM users WHERE user_id = $1', user.user_id);

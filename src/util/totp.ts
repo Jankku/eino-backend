@@ -41,25 +41,27 @@ export const dummyEmailVerification = {
   created_on: new Date(0),
 };
 
-const validateOTP = (config: TOTPConfig, timestamp: number, window: number) => {
+/** Returns the time step counter of the matching code, or undefined if none matches. */
+const matchOTP = (config: TOTPConfig, timestamp: number, window: number): number | undefined => {
   const totp = new OTPAuth.TOTP({
     ...config,
     secret: OTPAuth.Secret.fromBase32(config.secret),
     issuer: TOTP_ISSUER,
   });
   // Length and format depend only on caller input, never on a secret prefix.
-  if (config.otp.length !== config.digits || !/^\d+$/.test(config.otp)) return false;
+  if (config.otp.length !== config.digits || !/^\d+$/.test(config.otp)) return undefined;
   const token = Buffer.from(config.otp);
-  let matches = 0;
+  const counter = OTPAuth.TOTP.counter({ period: config.period, timestamp });
+  let match: number | undefined;
   // Check every accepted time step, even after a match.
   for (let offset = -window; offset <= window; offset++) {
     const expected = totp.generate({ timestamp: timestamp + offset * config.period * 1000 });
-    matches |= Number(timingSafeEqual(token, Buffer.from(expected)));
+    if (timingSafeEqual(token, Buffer.from(expected))) match = counter + offset;
   }
-  return matches !== 0;
+  return match;
 };
 
 export const validateEmailOTP = (config: TOTPConfig & { created_on: Date }) =>
-  validateOTP(config, config.created_on.getTime(), 0);
+  matchOTP(config, config.created_on.getTime(), 0) !== undefined;
 
-export const validateTOTP = (config: TOTPConfig) => validateOTP(config, Date.now(), 1);
+export const matchTOTP = (config: TOTPConfig) => matchOTP(config, Date.now(), 1);
