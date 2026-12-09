@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { cachified } from '@epic-web/cachified';
 import { cache, stringArrayCacheSchema, getCacheKey } from '../../util/cache.ts';
-import { bookSchema, type BookFormSchema } from '../../db/model/book.ts';
+import { bookFormSchema, type BookFormSchema } from '../../db/model/book.ts';
 import type { LanguageCode } from '../../util/languages.ts';
 import { languageCodeSchema } from '../../util/zodschema.ts';
 import { DateTime } from 'luxon';
@@ -110,9 +110,7 @@ export const fetchOpenLibraryEditionsByIsbn = async (isbn: string): Promise<Book
   return cachified({
     cache,
     key: getCacheKey('openlibrary-isbn', isbn),
-    checkValue: z.array(
-      bookSchema.omit({ status: true, score: true, start_date: true, end_date: true }),
-    ),
+    checkValue: z.array(bookFormSchema),
     async getFreshValue(context) {
       const response = await fetchJson(`https://openlibrary.org/isbn/${isbn}.json`);
       const validated = openLibraryEditionSchema.safeParse(response);

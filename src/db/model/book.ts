@@ -72,5 +72,11 @@ export const bookSortSchema = z.object({
 });
 
 export type Book = z.infer<typeof bookSchema>;
-export type BookFormSchema = Omit<Book, 'status' | 'score' | 'start_date' | 'end_date'>;
+export const bookFormSchema = bookSchema.omit({
+  status: true,
+  score: true,
+  start_date: true,
+  end_date: true,
+});
+export type BookFormSchema = z.infer<typeof bookFormSchema>;
 export type DbBook = z.infer<typeof dbBookSchema>;

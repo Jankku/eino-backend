@@ -1,9 +1,11 @@
 import { z } from 'zod';
-import type { BookFormSchema } from '../../db/model/book.ts';
+import { cachified } from '@epic-web/cachified';
+import { bookFormSchema, type BookFormSchema } from '../../db/model/book.ts';
 import { DateTime } from 'luxon';
 import { languageCodeSchema } from '../../util/zodschema.ts';
 import { config } from '../../config.ts';
 import { fetchJson } from '../../util/http.ts';
+import { cache, getCacheKey } from '../../util/cache.ts';
 
 const googleBooksSchema = z.object({
   items: z.array(
@@ -54,16 +56,27 @@ const googleBookToBook = (book: GoogleBook): BookFormSchema => {
 };
 
 export const fetchGoogleBooksByIsbn = async (isbn: string): Promise<BookFormSchema[]> => {
-  if (!config.GOOGLE_BOOKS_API_KEY) {
-    return [];
-  }
-  const url = new URL('https://www.googleapis.com/books/v1/volumes');
-  url.search = new URLSearchParams({
-    key: config.GOOGLE_BOOKS_API_KEY,
-    q: `isbn:${isbn}`,
-    maxResults: '5',
-  }).toString();
-  const response = await fetchJson(url);
-  const validated = googleBooksSchema.safeParse(response);
-  return validated.success ? validated.data.items.map((book) => googleBookToBook(book)) : [];
+  const apiKey = config.GOOGLE_BOOKS_API_KEY;
+  if (!apiKey) return [];
+
+  return cachified({
+    cache,
+    key: getCacheKey('googlebooks-isbn', isbn),
+    checkValue: z.array(bookFormSchema),
+    async getFreshValue(context) {
+      const url = new URL('https://www.googleapis.com/books/v1/volumes');
+      url.search = new URLSearchParams({
+        key: apiKey,
+        q: `isbn:${isbn}`,
+        maxResults: '5',
+      }).toString();
+      const response = await fetchJson(url);
+      const validated = googleBooksSchema.safeParse(response);
+      if (!validated.success) {
+        context.metadata.ttl = -1;
+        return [];
+      }
+      return validated.data.items.map((book) => googleBookToBook(book));
+    },
+  });
 };
