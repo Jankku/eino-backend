@@ -2,7 +2,7 @@ import { type Book, type DbBook, bookDateKeySchema, bookStringKeySchema } from '
 import type { BookStatus } from './model/bookstatus.ts';
 import type { ITask } from 'pg-promise';
 import { prefixSearchQuery } from './search.ts';
-import { getPage } from './pagination.ts';
+import { getList, getPage } from './pagination.ts';
 import type { ListQuery, Pagination } from '../util/pagination.ts';
 
 const booksQuery = `SELECT b.book_id,
@@ -31,19 +31,29 @@ export const getAllBooks = async (t: ITask<unknown>, userId: string): Promise<Db
   });
 };
 
+const bookListOptions = (options: {
+  userId: string;
+  status?: BookStatus;
+  listQuery: ListQuery;
+}) => ({
+  query: `${booksQuery}${options.status ? ' AND ubl.status = $2' : ''}`,
+  values: options.status ? [options.userId, options.status] : [options.userId],
+  listQuery: options.listQuery,
+  idColumn: 'book_id',
+  secondarySort: 'title',
+  stringKeys: bookStringKeySchema.options,
+  dateKeys: bookDateKeySchema.options,
+});
+
+export const getBookList = (
+  t: ITask<unknown>,
+  options: { userId: string; status?: BookStatus; listQuery: ListQuery },
+) => getList<DbBook>(t, bookListOptions(options));
+
 export const getBooksPage = (
   t: ITask<unknown>,
   options: { userId: string; status?: BookStatus; pagination: Pagination; listQuery: ListQuery },
-) =>
-  getPage<DbBook>(t, {
-    ...options,
-    query: `${booksQuery}${options.status ? ' AND ubl.status = $2' : ''}`,
-    values: options.status ? [options.userId, options.status] : [options.userId],
-    idColumn: 'book_id',
-    secondarySort: 'title',
-    stringKeys: bookStringKeySchema.options,
-    dateKeys: bookDateKeySchema.options,
-  });
+) => getPage<DbBook>(t, { ...bookListOptions(options), pagination: options.pagination });
 
 export const getBookById = async (
   t: ITask<unknown>,
@@ -70,35 +80,6 @@ export const getBookById = async (
            WHERE b.book_id = $1
              AND b.user_id = $2`,
     values: [bookId, userId],
-  });
-};
-
-export const getBooksByStatus = async (
-  t: ITask<unknown>,
-  { userId, status }: { userId: string; status: BookStatus },
-): Promise<DbBook[]> => {
-  return await t.any({
-    text: `SELECT b.book_id,
-                  b.isbn,
-                  b.title,
-                  b.author,
-                  b.publisher,
-                  b.image_url,
-                  b.pages,
-                  b.year,
-                  b.language_code,
-                  ubl.note,
-                  ubl.status,
-                  ubl.score,
-                  ubl.start_date,
-                  ubl.end_date,
-                  ubl.created_on
-           FROM user_book_list ubl
-                    INNER JOIN books b USING (book_id)
-           WHERE b.user_id = $1
-             AND ubl.status = $2
-           ORDER BY b.title`,
-    values: [userId, status],
   });
 };
 

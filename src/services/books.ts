@@ -1,9 +1,8 @@
 import type { NextFunction, Request } from 'express';
 import {
   ftsSearch,
-  getAllBooks,
   getBookById,
-  getBooksByStatus,
+  getBookList,
   getBooksPage,
   likeSearch,
   postBook,
@@ -31,13 +30,7 @@ import type {
   searchSchema,
   updateOneSchema,
 } from '../routes/books/index.ts';
-import {
-  bookSortSchema,
-  bookNumberKeySchema,
-  bookStringKeySchema,
-  bookDateKeySchema,
-} from '../db/model/book.ts';
-import { itemSorter, getItemFilter } from '../util/sort.ts';
+import { bookSortSchema } from '../db/model/book.ts';
 import { addAudit } from '../db/audit.ts';
 import { fillBookStatuses, type StatusCountRow } from '../util/status.ts';
 import { fetchGoogleBooksByIsbn } from './third-party/googlebooks.ts';
@@ -73,58 +66,15 @@ export const fetchOne = async (_: Request, res: TypedResponse<typeof fetchOneSch
   res.status(200).json(success([book]));
 };
 
-export const fetchAll = async (req: Request, res: TypedResponse) => {
-  const userId = res.locals.userId;
+// Unpaginated lists ignore invalid sort params instead of rejecting them.
+export const fetchList = async (req: Request, res: TypedResponse<typeof fetchByStatusSchema>) => {
+  const query = bookSortSchema.safeParse(req.query);
+  const listQuery = query.success ? query.data : bookSortSchema.parse({});
+  const status = req.params.status ? res.locals.input.params.status : undefined;
 
-  let books = await db.task('fetchAll', async (t) => await getAllBooks(t, userId));
-
-  const queryParams = bookSortSchema.safeParse(req.query);
-  if (queryParams.success) {
-    const { sort, order, filter } = queryParams.data;
-
-    if (filter) {
-      const itemFilter = getItemFilter({
-        key: filter[0],
-        stringSchema: bookStringKeySchema,
-        numberSchema: bookNumberKeySchema,
-        dateSchema: bookDateKeySchema,
-      });
-      if (itemFilter) {
-        books = books.filter((book) => itemFilter(book, filter));
-      }
-    }
-
-    books = books.toSorted((a, b) => itemSorter({ a, b, sort, order }));
-  }
-
-  res.status(200).json(success(books));
-};
-
-export const fetchByStatus = async (_: Request, res: TypedResponse<typeof fetchByStatusSchema>) => {
-  const userId = res.locals.userId;
-  const status = res.locals.input.params.status;
-
-  let books = await db.task(async (t) => await getBooksByStatus(t, { userId, status }));
-
-  const queryParams = res.locals.input.query;
-  if (queryParams) {
-    const { sort, order, filter } = queryParams;
-
-    if (filter) {
-      const itemFilter = getItemFilter({
-        key: filter[0],
-        stringSchema: bookStringKeySchema,
-        numberSchema: bookNumberKeySchema,
-        dateSchema: bookDateKeySchema,
-      });
-      if (itemFilter) {
-        books = books.filter((book) => itemFilter(book, filter));
-      }
-    }
-
-    books = books.toSorted((a, b) => itemSorter({ a, b, sort, order }));
-  }
-
+  const books = await db.task('fetchList', (t) =>
+    getBookList(t, { userId: res.locals.userId, status, listQuery }),
+  );
   res.status(200).json(success(books));
 };
 

@@ -8,16 +8,17 @@ export const paginationMode = new pgp.txMode.TransactionMode({
   readOnly: true,
 });
 
-type PageOptions = {
+type ListOptions = {
   query: string;
   values?: unknown[];
-  pagination: Pagination;
   idColumn: string;
   secondarySort?: string;
   listQuery: ListQuery;
   stringKeys?: readonly string[];
   dateKeys?: readonly string[];
 };
+
+type PageOptions = ListOptions & { pagination: Pagination };
 
 const dateFilterSql = (column: string, operator: string, value: string): string => {
   if (value.length === 10) {
@@ -36,10 +37,11 @@ const filterSql = ({
   listQuery: { filter },
   stringKeys = [],
   dateKeys = [],
-}: PageOptions): string => {
+}: ListOptions): string => {
   if (!filter) return '';
   const [key, operator, value] = filter;
-  if (!key || !['=', '>', '<'].includes(operator)) return '';
+  // An unparseable filter matches nothing.
+  if (!key || !['=', '>', '<'].includes(operator)) return 'WHERE false';
 
   const column = pgp.as.name(key);
   if (stringKeys.includes(key)) {
@@ -51,7 +53,7 @@ const filterSql = ({
   return pgp.as.format(`WHERE ${column} ${operator} $1`, [Number(value)]);
 };
 
-const sortColumnSql = ({ stringKeys = [], dateKeys = [] }: PageOptions, sort: string): string => {
+const sortColumnSql = ({ stringKeys = [], dateKeys = [] }: ListOptions, sort: string): string => {
   const column = pgp.as.name(sort);
   if (stringKeys.includes(sort)) {
     return `NULLIF(${column}::text, '') COLLATE eino_list_en`;
@@ -60,7 +62,7 @@ const sortColumnSql = ({ stringKeys = [], dateKeys = [] }: PageOptions, sort: st
   return column;
 };
 
-const orderBySql = (options: PageOptions): string => {
+const orderBySql = (options: ListOptions): string => {
   const { listQuery, idColumn, secondarySort } = options;
   const direction = listQuery.order === 'descending' ? 'DESC' : 'ASC';
   const secondaryOrder =
@@ -70,14 +72,18 @@ const orderBySql = (options: PageOptions): string => {
   return `ORDER BY ${sortColumnSql(options, listQuery.sort)} ${direction} NULLS LAST${secondaryOrder}, ${pgp.as.name(idColumn)} ASC`;
 };
 
+const fromSql = (options: ListOptions): string =>
+  `FROM (${pgp.as.format(options.query, options.values)}) AS items ${filterSql(options)}`;
+
+export const getList = <T>(t: ITask<unknown>, options: ListOptions): Promise<T[]> =>
+  t.any<T>(`SELECT * ${fromSql(options)} ${orderBySql(options)}`);
+
 export const getPage = async <T>(
   t: ITask<unknown>,
   options: PageOptions,
 ): Promise<PaginatedResponse<T>> => {
-  const { query, values, pagination } = options;
-  const { page, pageSize } = pagination;
-  const source = pgp.as.format(query, values);
-  const filteredSource = `FROM (${source}) AS items ${filterSql(options)}`;
+  const { page, pageSize } = options.pagination;
+  const filteredSource = fromSql(options);
   const limit = pgp.as.format('LIMIT $1 OFFSET $2', [pageSize, (page - 1) * pageSize]);
 
   const results = await t.any<T>(`SELECT * ${filteredSource} ${orderBySql(options)} ${limit}`);
@@ -86,7 +92,7 @@ export const getPage = async <T>(
   return {
     results,
     pagination: {
-      ...pagination,
+      ...options.pagination,
       total,
       totalPages: Math.ceil(total / pageSize),
     },

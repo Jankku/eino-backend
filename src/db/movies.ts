@@ -7,7 +7,7 @@ import {
 import type { MovieStatus } from './model/moviestatus.ts';
 import type { ITask } from 'pg-promise';
 import { prefixSearchQuery } from './search.ts';
-import { getPage } from './pagination.ts';
+import { getList, getPage } from './pagination.ts';
 import type { ListQuery, Pagination } from '../util/pagination.ts';
 
 const moviesQuery = `SELECT m.movie_id,
@@ -35,19 +35,29 @@ export const getAllMovies = async (t: ITask<unknown>, userId: string): Promise<D
   });
 };
 
+const movieListOptions = (options: {
+  userId: string;
+  status?: MovieStatus;
+  listQuery: ListQuery;
+}) => ({
+  query: `${moviesQuery}${options.status ? ' AND uml.status = $2' : ''}`,
+  values: options.status ? [options.userId, options.status] : [options.userId],
+  listQuery: options.listQuery,
+  idColumn: 'movie_id',
+  secondarySort: 'title',
+  stringKeys: movieStringKeySchema.options,
+  dateKeys: movieDateKeySchema.options,
+});
+
+export const getMovieList = (
+  t: ITask<unknown>,
+  options: { userId: string; status?: MovieStatus; listQuery: ListQuery },
+) => getList<DbMovie>(t, movieListOptions(options));
+
 export const getMoviesPage = (
   t: ITask<unknown>,
   options: { userId: string; status?: MovieStatus; pagination: Pagination; listQuery: ListQuery },
-) =>
-  getPage<DbMovie>(t, {
-    ...options,
-    query: `${moviesQuery}${options.status ? ' AND uml.status = $2' : ''}`,
-    values: options.status ? [options.userId, options.status] : [options.userId],
-    idColumn: 'movie_id',
-    secondarySort: 'title',
-    stringKeys: movieStringKeySchema.options,
-    dateKeys: movieDateKeySchema.options,
-  });
+) => getPage<DbMovie>(t, { ...movieListOptions(options), pagination: options.pagination });
 
 export const getMovieById = async (
   t: ITask<unknown>,
@@ -73,34 +83,6 @@ export const getMovieById = async (
            WHERE m.movie_id = $1
              AND m.user_id = $2`,
     values: [movieId, userId],
-  });
-};
-
-export const getMoviesByStatus = async (
-  t: ITask<unknown>,
-  { userId, status }: { userId: string; status: MovieStatus },
-): Promise<DbMovie[]> => {
-  return await t.any({
-    text: `SELECT m.movie_id,
-                  m.title,
-                  m.studio,
-                  m.director,
-                  m.writer,
-                  m.image_url,
-                  m.duration,
-                  m.year,
-                  uml.note,
-                  uml.status,
-                  uml.score,
-                  uml.start_date,
-                  uml.end_date,
-                  uml.created_on
-           FROM user_movie_list uml
-                    INNER JOIN movies m USING (movie_id)
-           WHERE m.user_id = $1
-             AND uml.status = $2
-           ORDER BY m.title`,
-    values: [userId, status],
   });
 };
 

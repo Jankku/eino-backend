@@ -1,9 +1,8 @@
 import type { NextFunction, Request } from 'express';
 import {
   ftsSearch,
-  getAllMovies,
   getMovieById,
-  getMoviesByStatus,
+  getMovieList,
   getMoviesPage,
   likeSearch,
   postMovie,
@@ -27,13 +26,7 @@ import type {
   updateOneSchema,
 } from '../routes/movies/index.ts';
 import type { TypedResponse } from '../util/zod.ts';
-import {
-  movieNumberKeySchema,
-  movieSortSchema,
-  movieStringKeySchema,
-  movieDateKeySchema,
-} from '../db/model/movie.ts';
-import { getItemFilter, itemSorter } from '../util/sort.ts';
+import { movieSortSchema } from '../db/model/movie.ts';
 import { addAudit } from '../db/audit.ts';
 import { fillMovieStatuses, type StatusCountRow } from '../util/status.ts';
 import { paginationMode } from '../db/pagination.ts';
@@ -67,61 +60,15 @@ export const fetchOne = async (_: Request, res: TypedResponse<typeof fetchOneSch
   res.status(200).json(success([movie]));
 };
 
-export const fetchAll = async (req: Request, res: TypedResponse) => {
-  const userId = res.locals.userId;
+// Unpaginated lists ignore invalid sort params instead of rejecting them.
+export const fetchList = async (req: Request, res: TypedResponse<typeof fetchByStatusSchema>) => {
+  const query = movieSortSchema.safeParse(req.query);
+  const listQuery = query.success ? query.data : movieSortSchema.parse({});
+  const status = req.params.status ? res.locals.input.params.status : undefined;
 
-  let movies = await db.task('fetchAll', async (t) => await getAllMovies(t, userId));
-
-  const queryParams = movieSortSchema.safeParse(req.query);
-  if (queryParams.success) {
-    const { sort, order, filter } = queryParams.data;
-
-    if (filter) {
-      const itemFilter = getItemFilter({
-        key: filter[0],
-        stringSchema: movieStringKeySchema,
-        numberSchema: movieNumberKeySchema,
-        dateSchema: movieDateKeySchema,
-      });
-      if (itemFilter) {
-        movies = movies.filter((movie) => itemFilter(movie, filter));
-      }
-    }
-
-    movies = movies.toSorted((a, b) => itemSorter({ a, b, sort, order }));
-  }
-
-  res.status(200).json(success(movies));
-};
-
-export const fetchByStatus = async (_: Request, res: TypedResponse<typeof fetchByStatusSchema>) => {
-  const userId = res.locals.userId;
-  const status = res.locals.input.params.status;
-
-  let movies = await db.task(
-    'fetchByStatus',
-    async (t) => await getMoviesByStatus(t, { userId, status }),
+  const movies = await db.task('fetchList', (t) =>
+    getMovieList(t, { userId: res.locals.userId, status, listQuery }),
   );
-
-  const queryParams = res.locals.input.query;
-  if (queryParams) {
-    const { sort, order, filter } = queryParams;
-
-    if (filter) {
-      const itemFilter = getItemFilter({
-        key: filter[0],
-        stringSchema: movieStringKeySchema,
-        numberSchema: movieNumberKeySchema,
-        dateSchema: movieDateKeySchema,
-      });
-      if (itemFilter) {
-        movies = movies.filter((movie) => itemFilter(movie, filter));
-      }
-    }
-
-    movies = movies.toSorted((a, b) => itemSorter({ a, b, sort, order }));
-  }
-
   res.status(200).json(success(movies));
 };
 

@@ -24,10 +24,5 @@ movieRouterV2.put('/update/:movieId', validateSchema(updateOneSchema), movies.up
 movieRouterV2.delete('/delete/:movieId', validateSchema(deleteOneSchema), movies.deleteOne);
 movieRouterV2.get('/images', validateSchema(fetchImagesSchema), movies.fetchImages);
 
-movieRouterV2.get('/all', ...pagination, movies.fetchAll);
-movieRouterV2.get(
-  '/:status',
-  validateSchema(fetchByStatusSchema),
-  ...pagination,
-  movies.fetchByStatus,
-);
+movieRouterV2.get('/all', ...pagination, movies.fetchList);
+movieRouterV2.get('/:status', validateSchema(fetchByStatusSchema), ...pagination, movies.fetchList);

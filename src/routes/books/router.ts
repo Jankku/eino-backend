@@ -26,10 +26,5 @@ bookRouterV2.put('/update/:bookId', validateSchema(updateOneSchema), books.updat
 bookRouterV2.delete('/delete/:bookId', validateSchema(deleteOneSchema), books.deleteOne);
 bookRouterV2.get('/images', validateSchema(fetchImagesSchema), books.fetchImages);
 
-bookRouterV2.get('/all', ...pagination, books.fetchAll);
-bookRouterV2.get(
-  '/:status',
-  validateSchema(fetchByStatusSchema),
-  ...pagination,
-  books.fetchByStatus,
-);
+bookRouterV2.get('/all', ...pagination, books.fetchList);
+bookRouterV2.get('/:status', validateSchema(fetchByStatusSchema), ...pagination, books.fetchList);
