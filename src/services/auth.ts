@@ -50,6 +50,11 @@ import { addAudit } from '../db/audit.ts';
 import { getDefaultRoleId } from '../db/role.ts';
 import { auditSecurityFailure } from '../util/securityaudit.ts';
 import { verifyTwoFactorCode } from '../util/twofactor.ts';
+import {
+  assertAttemptAllowed,
+  clearFailedAttempts,
+  recordFailedAttempt,
+} from '../util/attemptlimit.ts';
 import { generatePasswordHash, shouldUpgradePassword, verifyPassword } from '../util/password.ts';
 
 export const register = async (_: Request, res: TypedResponse<typeof registerSchema>) => {
@@ -359,6 +364,11 @@ const validatePasswordReset = async (
     type: 'password_reset',
     target: email,
   });
+  // Limited by address, so unknown addresses are limited the same way.
+  assertAttemptAllowed('password_reset', email, {
+    name: 'reset_password_error',
+    operation: 'password_reset',
+  });
   const otpMatches = validateEmailOTP({ otp, ...(verification ?? dummyEmailVerification) });
   if (
     !user ||
@@ -367,6 +377,7 @@ const validatePasswordReset = async (
     !otpMatches ||
     (verification.expires_on && isVerificationExpired(verification.expires_on))
   ) {
+    recordFailedAttempt('password_reset', email);
     throw new SecurityErrorWithStatus(
       422,
       'reset_password_error',
@@ -427,6 +438,7 @@ export const resetPassword = async (_: Request, res: TypedResponse<typeof resetP
     await updatePassword(t, { userId: user.user_id, hashedPassword });
     await incrementTokenVersion(t, user.user_id);
     await deleteVerifications(t, { userId: user.user_id, type: 'password_reset' });
+    clearFailedAttempts('password_reset', input.email);
     await addAudit(t, {
       actor_user_id: user.user_id,
       username: user.username,

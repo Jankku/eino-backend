@@ -3,6 +3,11 @@ import { success } from '../util/response.ts';
 import { ErrorWithStatus, SecurityErrorWithStatus } from '../util/errorhandler.ts';
 import { generateTOTP, validateEmailOTP } from '../util/totp.ts';
 import { verifyTwoFactorCode } from '../util/twofactor.ts';
+import {
+  assertAttemptAllowed,
+  clearFailedAttempts,
+  recordFailedAttempt,
+} from '../util/attemptlimit.ts';
 import { addVerification, deleteVerifications, findVerification } from '../db/verification.ts';
 import {
   getUserByIdForUpdate,
@@ -210,7 +215,13 @@ export const verifyEmail = async (_: Request, res: TypedResponse<typeof verifyEm
       });
     }
 
+    assertAttemptAllowed('email_verification', userId, {
+      name: 'email_verification_error',
+      operation: 'email_verify',
+      targetUserId: userId,
+    });
     if (!validateEmailOTP({ otp, ...verification })) {
+      recordFailedAttempt('email_verification', userId);
       throw new SecurityErrorWithStatus(
         422,
         'email_verification_error',
@@ -220,6 +231,7 @@ export const verifyEmail = async (_: Request, res: TypedResponse<typeof verifyEm
     }
 
     await deleteVerifications(t, { userId, type: 'email' });
+    clearFailedAttempts('email_verification', userId);
     await updateEmailVerifiedTimestamp(t, { userId, email: user.email });
     await addAudit(t, {
       actor_user_id: res.locals.userId,
