@@ -400,7 +400,7 @@ export const operations: Operation[] = [
       200: {
         description:
           'Two-factor authentication enabled. Earlier tokens are revoked; continue with the returned tokens.',
-        schema: responses.apiResultWithTokens,
+        schema: responses.twoFactorEnabled,
       },
     },
   },
@@ -410,7 +410,7 @@ export const operations: Operation[] = [
     tag: 'auth',
     summary: 'Disable two-factor verification',
     auth: 'user',
-    input: auth.enable2FASchema,
+    input: auth.twoFactorCodeBodySchema,
     responses: {
       200: {
         description:
@@ -418,6 +418,15 @@ export const operations: Operation[] = [
         schema: responses.apiResultWithTokens,
       },
     },
+  },
+  {
+    method: 'post',
+    path: '/auth/2fa/backup-codes',
+    tag: 'auth',
+    summary: 'Regenerate backup codes',
+    auth: 'user',
+    input: auth.twoFactorCodeBodySchema,
+    responses: { 200: responses.backupCodes },
   },
 
   {

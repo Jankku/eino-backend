@@ -11,6 +11,7 @@ import {
   getUserBulletins,
 } from '../db/bulletins.ts';
 import { getUserById } from '../db/users.ts';
+import { countUnusedBackupCodes } from '../db/backupcodes.ts';
 import { DateTime } from 'luxon';
 
 export const publicBulletins = async (_: Request, res: TypedResponse) => {
@@ -31,11 +32,18 @@ export const userBulletins = async (_: Request, res: TypedResponse) => {
     if (conditionBulletins.length === 0) return bulletins;
 
     const user = await getUserById(t, userId);
+    const backupCodesMissing =
+      Boolean(user.totp_enabled_on) &&
+      conditionBulletins.some(({ condition }) => condition === '2fa_backup_codes_missing') &&
+      (await countUnusedBackupCodes(t, userId)) === 0;
 
     const isConditionMet = (condition: BulletinCondition | null): boolean => {
       switch (condition) {
         case '2fa_not_enabled': {
           return !user.totp_enabled_on;
+        }
+        case '2fa_backup_codes_missing': {
+          return backupCodesMissing;
         }
         case 'email_not_verified': {
           return Boolean(user.email && !user.email_verified_on);

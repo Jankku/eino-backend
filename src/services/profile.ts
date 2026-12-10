@@ -114,7 +114,7 @@ export const deleteAccount = async (_: Request, res: TypedResponse<typeof delete
       }
 
       await verifyTwoFactorCode(t, {
-        userId: user.user_id,
+        user,
         code: twoFactorCode,
         operation: 'account_delete',
         error: { name: 'delete_account_error', message: 'Incorrect two-factor code' },

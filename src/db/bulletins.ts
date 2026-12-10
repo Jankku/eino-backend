@@ -11,6 +11,7 @@ type BulletinVisiblity = (typeof bulletinVisibilities)[number];
 
 export const bulletinConditions = [
   '2fa_not_enabled',
+  '2fa_backup_codes_missing',
   'email_not_verified',
   'account_anniversary',
 ] as const;

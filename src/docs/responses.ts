@@ -58,6 +58,22 @@ export const tokens = component(
   z.object({ accessToken: z.string(), refreshToken: z.string() }),
 );
 
+export const twoFactorEnabled = component(
+  'TwoFactorEnabled',
+  results(
+    message.extend({
+      accessToken: z.string(),
+      refreshToken: z.string(),
+      backupCodes: z.array(z.string()),
+    }),
+  ),
+);
+
+export const backupCodes = component(
+  'BackupCodes',
+  results(message.extend({ backupCodes: z.array(z.string()) })),
+);
+
 export const accessToken = component('AccessToken', z.object({ accessToken: z.string() }));
 
 export const passwordStrength = component(

@@ -2,7 +2,8 @@ import type { Request } from 'express';
 import { success } from '../util/response.ts';
 import { ErrorWithStatus, SecurityErrorWithStatus } from '../util/errorhandler.ts';
 import { generateTOTP, validateEmailOTP } from '../util/totp.ts';
-import { verifyTwoFactorCode } from '../util/twofactor.ts';
+import { sendTwoFactorNotice, verifyTwoFactorCode } from '../util/twofactor.ts';
+import { countUnusedBackupCodes } from '../db/backupcodes.ts';
 import {
   assertAttemptAllowed,
   clearFailedAttempts,
@@ -14,13 +15,14 @@ import {
   isEmailAlreadyUsed,
   updateEmailAddress,
   updateEmailVerifiedTimestamp,
+  type User,
 } from '../db/users.ts';
 import type { TypedResponse } from '../util/zod.ts';
 import type { updateEmailSchema, verifyEmailSchema } from '../routes/email/index.ts';
 import { DateTime } from 'luxon';
 import { isVerificationExpired } from '../util/verification.ts';
 import { sendEmail } from '../util/email.ts';
-import { confirmEmailTemplate } from '../util/emailtemplates.ts';
+import { backupCodeUsedTemplate, confirmEmailTemplate } from '../util/emailtemplates.ts';
 import { db } from '../db/config.ts';
 import { addAudit } from '../db/audit.ts';
 import { reserveEmailSend } from '../util/emailthrottle.ts';
@@ -28,6 +30,8 @@ import { reserveEmailSend } from '../util/emailthrottle.ts';
 export const updateEmail = async (_: Request, res: TypedResponse<typeof updateEmailSchema>) => {
   const { userId, username } = res.locals;
   const { email, twoFactorCode } = res.locals.input.body;
+  // Sent to the address the account had before this change.
+  let backupCodeNotice: { user: User; remaining: number } | undefined;
   const result = await db.tx('updateEmail', async (t) => {
     const user = await getUserByIdForUpdate(t, userId);
 
@@ -40,12 +44,15 @@ export const updateEmail = async (_: Request, res: TypedResponse<typeof updateEm
         });
       }
 
-      await verifyTwoFactorCode(t, {
-        userId,
+      const { usedBackupCode } = await verifyTwoFactorCode(t, {
+        user,
         code: twoFactorCode,
         operation: 'email_update',
         error: { name: 'update_email_error', message: 'Incorrect two-factor code' },
       });
+      if (usedBackupCode) {
+        backupCodeNotice = { user, remaining: await countUnusedBackupCodes(t, userId) };
+      }
     }
 
     // Codes sent to the previous address must not verify a new one.
@@ -79,6 +86,13 @@ export const updateEmail = async (_: Request, res: TypedResponse<typeof updateEm
     });
     return { name: 'email_updated', message: 'Email updated' };
   });
+
+  if (backupCodeNotice) {
+    await sendTwoFactorNotice(
+      backupCodeNotice.user,
+      backupCodeUsedTemplate(backupCodeNotice.remaining),
+    );
+  }
 
   res.status(200).json(success([result]));
 };

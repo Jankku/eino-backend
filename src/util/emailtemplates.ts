@@ -23,3 +23,24 @@ export const resetPasswordTemplate = (totp: string): EmailTemplate => ({
     If you didn't request a password reset, you can ignore this email.
     `,
 });
+
+export const backupCodeUsedTemplate = (remaining: number): EmailTemplate => ({
+  category: 'backup_code_used',
+  subject: 'A backup code was used',
+  text: `
+    A two-factor backup code was just used on your account.
+    You have ${remaining} unused backup ${remaining === 1 ? 'code' : 'codes'} left.
+
+    If this wasn't you, change your password and regenerate your backup codes.
+    `,
+});
+
+export const backupCodesRegeneratedTemplate = (usedBackupCode: boolean): EmailTemplate => ({
+  category: 'backup_codes_regenerated',
+  subject: 'Your backup codes were regenerated',
+  text: `
+    Your two-factor backup codes were regenerated${usedBackupCode ? ' using a backup code' : ''}. Your previous codes no longer work.
+
+    If this wasn't you, change your password and regenerate your backup codes.
+    `,
+});

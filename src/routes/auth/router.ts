@@ -7,6 +7,7 @@ import {
   refreshTokenSchema,
   passwordStrengthSchema,
   enable2FASchema,
+  twoFactorCodeBodySchema,
   forgotPasswordSchema,
   resetPasswordSchema,
 } from './schema.ts';
@@ -47,6 +48,13 @@ authRouter.post(
   '/2fa/disable',
   verifyToken,
   userEnabled,
-  validateSchema(enable2FASchema, 'two_factor_disable'),
+  validateSchema(twoFactorCodeBodySchema, 'two_factor_disable'),
   auth.disable2FA,
+);
+authRouter.post(
+  '/2fa/backup-codes',
+  verifyToken,
+  userEnabled,
+  validateSchema(twoFactorCodeBodySchema, 'two_factor_backup_codes_regenerate'),
+  auth.regenerateBackupCodes,
 );

@@ -12,6 +12,7 @@ const failureActions = {
   email_verify: 'email_verification_failed',
   two_factor_enable: 'two_factor_authentication_failed',
   two_factor_disable: 'two_factor_authentication_failed',
+  two_factor_backup_codes_regenerate: 'two_factor_authentication_failed',
   access_token: 'authentication_failed',
   refresh_token: 'authentication_failed',
   email_update: 'authentication_failed',

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { errorMessages } from './errormessages.ts';
 import { languageCodes } from './languages.ts';
+import { isBackupCode } from './backupcodes.ts';
 
 export const dateStringSchema = z.string().refine((arg) => {
   return arg ? !Number.isNaN(new Date(arg).getTime()) : false;
@@ -123,10 +124,23 @@ export const otpSchema = z
   .min(6, errorMessages.OTP_INVALID)
   .max(6, errorMessages.OTP_INVALID);
 
-export const optionalOtpSchema = z
+// A 6-digit TOTP code or a backup code.
+export const twoFactorCodeSchema = z
+  .string({
+    error: (issue) => (issue.input === undefined ? errorMessages.OTP_REQUIRED : undefined),
+  })
+  .trim()
+  .max(32, errorMessages.OTP_INVALID)
+  .refine((code) => /^\d{6}$/.test(code) || isBackupCode(code), errorMessages.OTP_INVALID);
+
+export const optionalTwoFactorCodeSchema = z
   .string()
-  .min(0, errorMessages.OTP_INVALID)
-  .max(6, errorMessages.OTP_INVALID)
+  .trim()
+  .max(32, errorMessages.OTP_INVALID)
+  .refine(
+    (code) => code === '' || /^\d{6}$/.test(code) || isBackupCode(code),
+    errorMessages.OTP_INVALID,
+  )
   .nullish();
 
 export const sortOrderSchema = z.enum(['ascending', 'descending']).default('ascending');

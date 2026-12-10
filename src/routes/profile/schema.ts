@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { optionalOtpSchema, passwordSchema } from '../../util/zodschema.ts';
+import { optionalTwoFactorCodeSchema, passwordSchema } from '../../util/zodschema.ts';
 import { dbBookSchema } from '../../db/model/book.ts';
 import { dbMovieSchema } from '../../db/model/movie.ts';
 import { PROFILE_EXPORT_VERSION } from '../../util/profile.ts';
@@ -15,7 +15,7 @@ export const generateShareImageSchema = z.object({
 export const deleteAccountSchema = z.object({
   body: z.object({
     password: passwordSchema,
-    twoFactorCode: optionalOtpSchema,
+    twoFactorCode: optionalTwoFactorCodeSchema,
   }),
 });
 

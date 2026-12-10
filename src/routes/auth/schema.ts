@@ -2,8 +2,9 @@ import { z } from 'zod';
 import {
   emailSchema,
   optionalEmailSchema,
-  optionalOtpSchema,
+  optionalTwoFactorCodeSchema,
   otpSchema,
+  twoFactorCodeSchema,
   passwordSchema,
   passwordStrengthInputSchema,
   usernameOrEmailSchema,
@@ -39,7 +40,7 @@ export const loginSchema = z.object({
   body: z.object({
     username: usernameOrEmailSchema,
     password: passwordSchema,
-    twoFactorCode: optionalOtpSchema,
+    twoFactorCode: optionalTwoFactorCodeSchema,
   }),
 });
 
@@ -71,12 +72,18 @@ export const resetPasswordSchema = z.object({
     email: emailSchema,
     newPassword: passwordSchema,
     otp: otpSchema,
-    twoFactorCode: optionalOtpSchema,
+    twoFactorCode: optionalTwoFactorCodeSchema,
   }),
 });
 
 export const enable2FASchema = z.object({
   body: z.object({
     twoFactorCode: otpSchema,
+  }),
+});
+
+export const twoFactorCodeBodySchema = z.object({
+  body: z.object({
+    twoFactorCode: twoFactorCodeSchema,
   }),
 });

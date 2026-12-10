@@ -32,6 +32,7 @@ import type { TypedResponse } from '../util/zod.ts';
 import type {
   enable2FASchema,
   forgotPasswordSchema,
+  twoFactorCodeBodySchema,
   loginSchema,
   passwordStrengthSchema,
   refreshTokenSchema,
@@ -45,11 +46,21 @@ import { DateTime } from 'luxon';
 import { isVerificationExpired } from '../util/verification.ts';
 import { sendEmail } from '../util/email.ts';
 import { reserveEmailSend } from '../util/emailthrottle.ts';
-import { resetPasswordTemplate } from '../util/emailtemplates.ts';
+import {
+  backupCodeUsedTemplate,
+  backupCodesRegeneratedTemplate,
+  resetPasswordTemplate,
+} from '../util/emailtemplates.ts';
 import { addAudit } from '../db/audit.ts';
 import { getDefaultRoleId } from '../db/role.ts';
 import { auditSecurityFailure } from '../util/securityaudit.ts';
-import { verifyTwoFactorCode } from '../util/twofactor.ts';
+import { sendTwoFactorNotice, verifyTwoFactorCode } from '../util/twofactor.ts';
+import { generateBackupCodes, hashBackupCode } from '../util/backupcodes.ts';
+import {
+  countUnusedBackupCodes,
+  deleteBackupCodes,
+  replaceBackupCodes,
+} from '../db/backupcodes.ts';
 import {
   assertAttemptAllowed,
   clearFailedAttempts,
@@ -91,7 +102,8 @@ export const login = async (_: Request, res: TypedResponse<typeof loginSchema>) 
     );
   }
 
-  const user = await db.tx('login', async (t) => {
+  const { user, remainingBackupCodes } = await db.tx('login', async (t) => {
+    let remainingBackupCodes: number | undefined;
     const currentUser = await findUserByIdForUpdate(t, verifiedUser.user_id);
     if (!currentUser || currentUser.disabled_on) {
       throw new SecurityErrorWithStatus(422, 'authentication_error', 'Account unavailable', {
@@ -115,12 +127,15 @@ export const login = async (_: Request, res: TypedResponse<typeof loginSchema>) 
         throw new ErrorWithStatus(422, 'otp_required', errorMessages.OTP_REQUIRED);
       }
 
-      await verifyTwoFactorCode(t, {
-        userId: currentUser.user_id,
+      const { usedBackupCode } = await verifyTwoFactorCode(t, {
+        user: currentUser,
         code: twoFactorCode,
         operation: 'login',
         error: { name: 'authentication_error', message: 'Incorrect one-time password' },
       });
+      if (usedBackupCode) {
+        remainingBackupCodes = await countUnusedBackupCodes(t, currentUser.user_id);
+      }
     }
 
     await updateLastLogin(t, currentUser.user_id);
@@ -130,8 +145,12 @@ export const login = async (_: Request, res: TypedResponse<typeof loginSchema>) 
       action: 'login',
     });
 
-    return currentUser;
+    return { user: currentUser, remainingBackupCodes };
   });
+
+  if (remainingBackupCodes !== undefined) {
+    await sendTwoFactorNotice(user, backupCodeUsedTemplate(remainingBackupCodes));
+  }
 
   if (shouldUpgradePassword(password, user.password)) {
     await upgradeLegacyPasswordHash(user, password).catch(logError);
@@ -357,7 +376,7 @@ const validatePasswordReset = async (
   user: User | null | undefined,
   { email, newPassword, otp, twoFactorCode }: ResetPasswordInput,
   { consume }: { consume: boolean },
-): Promise<User> => {
+): Promise<{ user: User; usedBackupCode: boolean }> => {
   // Queried without an account too, so unknown addresses take the same path.
   const verification = await findVerification(t, {
     userId: user?.user_id,
@@ -386,6 +405,7 @@ const validatePasswordReset = async (
     );
   }
 
+  let usedBackupCode = false;
   if (user.totp_enabled_on) {
     if (!twoFactorCode) {
       throw new SecurityErrorWithStatus(422, 'reset_password_error', 'Two-factor code required', {
@@ -395,13 +415,13 @@ const validatePasswordReset = async (
       });
     }
 
-    await verifyTwoFactorCode(t, {
-      userId: user.user_id,
+    ({ usedBackupCode } = await verifyTwoFactorCode(t, {
+      user,
       code: twoFactorCode,
       operation: 'password_reset',
       error: { name: 'reset_password_error', message: 'Incorrect two-factor code' },
       consume,
-    });
+    }));
   }
 
   const { isStrong, error } = getPasswordStrength({ password: newPassword });
@@ -413,7 +433,7 @@ const validatePasswordReset = async (
     });
   }
 
-  return user;
+  return { user, usedBackupCode };
 };
 
 export const resetPassword = async (_: Request, res: TypedResponse<typeof resetPasswordSchema>) => {
@@ -426,9 +446,9 @@ export const resetPassword = async (_: Request, res: TypedResponse<typeof resetP
   // Hashed outside any transaction so no connection or row lock is held during the KDF.
   const hashedPassword = await generatePasswordHash(input.newPassword);
 
-  await db.tx('resetPassword', async (t) => {
+  const notice = await db.tx('resetPassword', async (t) => {
     // Locked and validated again so a code can be used only once.
-    const user = await validatePasswordReset(
+    const { user, usedBackupCode } = await validatePasswordReset(
       t,
       await findUserByEmailForUpdate(t, input.email),
       input,
@@ -444,7 +464,14 @@ export const resetPassword = async (_: Request, res: TypedResponse<typeof resetP
       username: user.username,
       action: 'password_reseted',
     });
+    return usedBackupCode
+      ? { user, remainingBackupCodes: await countUnusedBackupCodes(t, user.user_id) }
+      : undefined;
   });
+
+  if (notice) {
+    await sendTwoFactorNotice(notice.user, backupCodeUsedTemplate(notice.remainingBackupCodes));
+  }
 
   res
     .status(200)
@@ -500,7 +527,7 @@ export const enable2FA = async (_: Request, res: TypedResponse<typeof enable2FAS
   const { twoFactorCode } = res.locals.input.body;
   const userId = res.locals.userId;
 
-  const updatedUser = await db.tx('enable2FA', async (t) => {
+  const { updatedUser, backupCodes } = await db.tx('enable2FA', async (t) => {
     const user = await getUserByIdForUpdate(t, userId);
 
     if (user.totp_enabled_on) {
@@ -508,20 +535,21 @@ export const enable2FA = async (_: Request, res: TypedResponse<typeof enable2FAS
     }
 
     await verifyTwoFactorCode(t, {
-      userId,
+      user,
       code: twoFactorCode,
       operation: 'two_factor_enable',
       error: { name: '2fa_error', message: 'Incorrect two-factor code' },
     });
 
     await enableTOTP(t, user.user_id);
+    const backupCodes = await createBackupCodes(t, user.user_id);
     const updatedUser = await incrementTokenVersion(t, user.user_id);
     await addAudit(t, {
       actor_user_id: user.user_id,
       username: user.username,
       action: 'two_factor_authentication_enabled',
     });
-    return updatedUser;
+    return { updatedUser, backupCodes };
   });
 
   // Other sessions are revoked; the current one continues with fresh tokens.
@@ -532,12 +560,16 @@ export const enable2FA = async (_: Request, res: TypedResponse<typeof enable2FAS
         message: '2FA enabled',
         accessToken: generateAccessToken(updatedUser),
         refreshToken: generateRefreshToken(updatedUser),
+        backupCodes,
       },
     ]),
   );
 };
 
-export const disable2FA = async (_: Request, res: TypedResponse<typeof enable2FASchema>) => {
+export const disable2FA = async (
+  _: Request,
+  res: TypedResponse<typeof twoFactorCodeBodySchema>,
+) => {
   const { twoFactorCode } = res.locals.input.body;
   const userId = res.locals.userId;
 
@@ -549,13 +581,14 @@ export const disable2FA = async (_: Request, res: TypedResponse<typeof enable2FA
     }
 
     await verifyTwoFactorCode(t, {
-      userId,
+      user,
       code: twoFactorCode,
       operation: 'two_factor_disable',
       error: { name: '2fa_error', message: 'Incorrect two-factor code' },
     });
 
     await deleteVerifications(t, { userId, type: '2fa' });
+    await deleteBackupCodes(t, userId);
     await disableTOTP(t, user.user_id);
     const updatedUser = await incrementTokenVersion(t, user.user_id);
     await addAudit(t, {
@@ -577,4 +610,54 @@ export const disable2FA = async (_: Request, res: TypedResponse<typeof enable2FA
       },
     ]),
   );
+};
+
+const createBackupCodes = async (t: ITask<unknown>, userId: string) => {
+  const backupCodes = generateBackupCodes();
+  const codeHashes = backupCodes.map((code) =>
+    hashBackupCode(code, config.TWO_FACTOR_BACKUP_CODE_SECRET),
+  );
+  await replaceBackupCodes(t, { userId, codeHashes });
+  return backupCodes;
+};
+
+export const regenerateBackupCodes = async (
+  _: Request,
+  res: TypedResponse<typeof twoFactorCodeBodySchema>,
+) => {
+  const { twoFactorCode } = res.locals.input.body;
+  const userId = res.locals.userId;
+
+  const { user, backupCodes, usedBackupCode } = await db.tx('regenerateBackupCodes', async (t) => {
+    const user = await getUserByIdForUpdate(t, userId);
+
+    if (!user.totp_enabled_on) {
+      throw new ErrorWithStatus(422, '2fa_error', '2FA not enabled');
+    }
+
+    const { usedBackupCode } = await verifyTwoFactorCode(t, {
+      user,
+      code: twoFactorCode,
+      operation: 'two_factor_backup_codes_regenerate',
+      error: { name: '2fa_error', message: 'Incorrect two-factor code' },
+    });
+
+    const backupCodes = await createBackupCodes(t, user.user_id);
+    await addAudit(t, {
+      actor_user_id: user.user_id,
+      username: user.username,
+      action: 'two_factor_backup_codes_regenerated',
+    });
+    return { user, backupCodes, usedBackupCode };
+  });
+
+  await sendTwoFactorNotice(user, backupCodesRegeneratedTemplate(usedBackupCode));
+
+  res
+    .status(200)
+    .json(
+      success([
+        { name: 'backup_codes_regenerated', message: 'Backup codes regenerated', backupCodes },
+      ]),
+    );
 };

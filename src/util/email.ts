@@ -5,7 +5,7 @@ import { Logger } from './logger.ts';
 export type EmailTemplate = {
   subject: string;
   text: string;
-  category: 'confirm_email' | 'reset_password';
+  category: 'confirm_email' | 'reset_password' | 'backup_code_used' | 'backup_codes_regenerated';
 };
 
 const client = new MailtrapClient({

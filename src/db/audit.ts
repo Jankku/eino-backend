@@ -24,6 +24,8 @@ export const auditAction = {
   TWO_FACTOR_AUTHENTICATION_ENABLED: 'two_factor_authentication_enabled',
   TWO_FACTOR_AUTHENTICATION_DISABLED: 'two_factor_authentication_disabled',
   TWO_FACTOR_AUTHENTICATION_FAILED: 'two_factor_authentication_failed',
+  TWO_FACTOR_BACKUP_CODE_USED: 'two_factor_backup_code_used',
+  TWO_FACTOR_BACKUP_CODES_REGENERATED: 'two_factor_backup_codes_regenerated',
   PROFILE_SHARED: 'profile_shared',
   PROFILE_PICTURE_UPDATED: 'profile_picture_updated',
   PROFILE_DATA_EXPORTED: 'profile_data_exported',
