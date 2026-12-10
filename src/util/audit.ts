@@ -3,9 +3,6 @@ import type { DbAudit } from '../db/audit.ts';
 
 const DISCORD_COLOR_BLUE = 3447003;
 
-export const wait = async (ms: number): Promise<void> =>
-  new Promise((resolve) => setTimeout(resolve, ms));
-
 const truncate = (text: string, length: number): string =>
   text.length > length ? `${text.slice(0, length - 3)}...` : text;
 
