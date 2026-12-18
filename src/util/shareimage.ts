@@ -1,11 +1,16 @@
-import { type CanvasRenderingContext2D, createCanvas, loadImage, registerFont } from 'canvas';
+import { createCanvas, GlobalFonts, loadImage, type SKRSContext2D } from '@napi-rs/canvas';
 import { DateTime } from 'luxon';
 import sharp from 'sharp';
 import { getFontPath } from './share.ts';
 
-registerFont(getFontPath('pacifico.ttf'), { family: 'Pacifico' });
-registerFont(getFontPath('roboto-regular.ttf'), { family: 'Roboto', weight: '400' });
-registerFont(getFontPath('roboto-bold.ttf'), { family: 'Roboto', weight: '700' });
+const registerFont = (file: string, family: string, weight: string) => {
+  if (!GlobalFonts.registerFromPath(getFontPath(file), family, { weight })) {
+    throw new Error(`Failed to register font ${file}`);
+  }
+};
+registerFont('pacifico.ttf', 'Pacifico', '400');
+registerFont('roboto-regular.ttf', 'Roboto', '400');
+registerFont('roboto-bold.ttf', 'Roboto', '700');
 
 const WIDTH = 700;
 const HEIGHT = 500;
@@ -36,7 +41,7 @@ const THEMES = {
   },
 };
 
-const fitText = (ctx: CanvasRenderingContext2D, text: string, maxWidth: number) => {
+const fitText = (ctx: SKRSContext2D, text: string, maxWidth: number) => {
   if (ctx.measureText(text).width <= maxWidth) return text;
 
   let fitted = '';
