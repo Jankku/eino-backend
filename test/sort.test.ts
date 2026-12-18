@@ -53,7 +53,7 @@ for (const { name, sortSchema, stringSchema, numberSchema, dateSchema } of lists
   const parse = (filter: string) => sortSchema.parse({ filter }).filter;
 
   describe(`parseFilter (${name})`, () => {
-    test('never throws and returns nothing or a valid filter', () => {
+    test('never throws and returns nothing or a valid filter', async () => {
       const knownKeys = [
         ...stringSchema.options,
         ...numberSchema.options,
@@ -65,7 +65,7 @@ for (const { name, sortSchema, stringSchema, numberSchema, dateSchema } of lists
           .tuple(fc.oneof(fc.constantFrom(...knownKeys), fc.string()), fc.string(), fc.string())
           .map((parts) => parts.join(':')),
       );
-      fc.assert(
+      await fc.assert(
         fc.property(input, (input) => {
           const filter = parse(input);
           assert.ok(filter);
@@ -79,8 +79,8 @@ for (const { name, sortSchema, stringSchema, numberSchema, dateSchema } of lists
       );
     });
 
-    test('keeps colons in text values and accepts only equality', () => {
-      fc.assert(
+    test('keeps colons in text values and accepts only equality', async () => {
+      await fc.assert(
         fc.property(keys(stringSchema), operator, nonBlank, (key, operator, value) => {
           const filter = parse(`${key}:${operator}:${value}`);
           assert.deepEqual(filter, operator === '=' ? [key, operator, value] : []);
@@ -88,8 +88,8 @@ for (const { name, sortSchema, stringSchema, numberSchema, dateSchema } of lists
       );
     });
 
-    test('accepts finite numbers', () => {
-      fc.assert(
+    test('accepts finite numbers', async () => {
+      await fc.assert(
         fc.property(keys(numberSchema), operator, finiteNumber, (key, operator, number) => {
           const value = String(number);
           assert.deepEqual(parse(`${key}:${operator}:${value}`), [key, operator, value]);
@@ -97,8 +97,8 @@ for (const { name, sortSchema, stringSchema, numberSchema, dateSchema } of lists
       );
     });
 
-    test('accepts ISO timestamps and calendar dates', () => {
-      fc.assert(
+    test('accepts ISO timestamps and calendar dates', async () => {
+      await fc.assert(
         fc.property(
           keys(dateSchema),
           operator,
