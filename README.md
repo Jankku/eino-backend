@@ -81,7 +81,7 @@ $ docker compose up -d
 
 Create the admin account.
 ```
-$ docker compose exec app npm run create-admin
+$ docker compose exec app bun run create-admin
 ```
 
 ## Development seed data
@@ -89,10 +89,10 @@ $ docker compose exec app npm run create-admin
 Fill a development database with varied data that reaches every field's limits, for testing performance and how clients render it.
 
 ```sh
-npm run seed                       # replace seed data
-npm run seed -- --heavy 100000     # more items for seed_heavy
-npm run seed -- --clean            # remove seed data
-npm run seed -- --help             # all options
+bun run seed                    # replace seed data
+bun run seed --heavy 100000     # more items for seed_heavy
+bun run seed --clean            # remove seed data
+bun run seed --help             # all options
 ```
 
 Seeded users are named `seed_*` and share one password, which the script prints. Existing data is left untouched.

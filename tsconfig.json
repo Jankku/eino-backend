@@ -1,16 +1,16 @@
 {
-  "extends": "./node_modules/@tsconfig/node-lts/tsconfig.json",
   "include": ["src/**/*", "migrations/**/*"],
   "compilerOptions": {
-    "module": "nodenext",
-    "moduleResolution": "nodenext",
-    "types": ["node"],
-    "rootDir": ".",
-    "outDir": "./dist",
-    "removeComments": true,
-    "importHelpers": true,
+    "lib": ["ESNext"],
+    "target": "ESNext",
+    "module": "Preserve",
+    "moduleResolution": "bundler",
+    "types": ["bun"],
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
     "erasableSyntaxOnly": true,
-    "rewriteRelativeImportExtensions": true,
     "verbatimModuleSyntax": true
   }
 }

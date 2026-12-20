@@ -10,22 +10,20 @@
     "type": "git",
     "url": "git+https://github.com/Jankku/eino-backend.git"
   },
-  "main": "./dist/src/app.js",
+  "main": "./src/app.ts",
   "scripts": {
-    "build": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true })\" && tsc",
-    "start": "npm run build && node ./dist/src/app.js",
-    "dev": "node --watch src/app.ts",
+    "start": "bun ./src/app.ts",
+    "dev": "bun --watch ./src/app.ts",
     "typecheck": "tsc --noEmit && tsc -p test",
     "lint": "oxlint src migrations test",
     "lint:fix": "oxlint --fix src migrations test",
     "format": "oxfmt ./src",
     "format:check": "oxfmt --check ./src",
-    "migrate": "node --env-file-if-exists=.env ./node_modules/node-pg-migrate/bin/node-pg-migrate.js",
-    "migrate:dev": "npm run migrate -- -m dist/migrations",
-    "create-admin": "node ./dist/src/scripts/createadmin.js",
-    "seed": "node src/scripts/seed.ts",
-    "prepare": "husky",
-    "test": "node --test 'test/**/*.test.ts'"
+    "migrate": "bun ./node_modules/node-pg-migrate/bin/node-pg-migrate.js -m migrations",
+    "create-admin": "bun ./src/scripts/createadmin.ts",
+    "seed": "bun ./src/scripts/seed.ts",
+    "prepare": "husky || true",
+    "test": "bun test"
   },
   "dependencies": {
     "@epic-web/cachified": "^5.7.4",
@@ -51,21 +49,18 @@
     "qrcode": "^1.5.4",
     "sharp": "^0.35.6",
     "swagger-ui-express": "^5.0.1",
-    "tslib": "^2.9.1",
     "winston": "^3.19.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
-    "@tsconfig/node-lts": "^26.0.1",
     "@types/bcrypt": "^6.0.0",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/luxon": "^3.7.6",
     "@types/multer": "^2.3.0",
-    "@types/node": "^26.6.12",
     "@types/qrcode": "^1.5.6",
     "@types/swagger-ui-express": "^4.1.8",
     "eslint-plugin-n": "^18.6.0",
@@ -76,7 +71,8 @@
     "oxlint": "^1.98.0",
     "oxlint-tsgolint": "^7.1.2000",
     "pin-github-action": "^3.5.2",
-    "typescript": "^7.1.2"
+    "typescript": "^7.1.2",
+    "@types/bun": "^1.5.0"
   },
   "commitlint": {
     "extends": [
@@ -84,12 +80,11 @@
     ]
   },
   "engines": {
-    "node": ">=24.10.0"
+    "bun": ">=1.4.0"
   },
-  "allowScripts": {
-    "bcrypt@6.0.0": true,
-    "@scarf/scarf": false,
-    "unrs-resolver@1.12.2": true,
-    "argon2@0.45.3": true
-  }
+  "trustedDependencies": [
+    "argon2",
+    "bcrypt",
+    "unrs-resolver"
+  ]
 }

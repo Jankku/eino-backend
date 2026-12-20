@@ -1,4 +1,4 @@
-// Creates an admin account from ADMIN_USERNAME and ADMIN_PASSWORD: `npm run create-admin`.
+// Creates an admin account from ADMIN_USERNAME and ADMIN_PASSWORD: `bun run create-admin`.
 import { z } from 'zod';
 import { db, pgp } from '../db/config.ts';
 import { addAudit } from '../db/audit.ts';

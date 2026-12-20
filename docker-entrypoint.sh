@@ -1,5 +1,5 @@
 #!/bin/ash
 
 set -e
-npm run migrate up -- --migrations-dir=./dist/migrations
-exec node --disable-proto=throw ./dist/src/app.js
+bun run migrate up
+exec bun ./src/app.ts

@@ -1,6 +1,6 @@
 /* oxlint-disable unicorn/no-null -- NULL is a value the seed deliberately stores. */
 // Fills a development database with varied data that reaches every field's limits.
-// Usage: `npm run seed -- [options]`, see `npm run seed -- --help`.
+// Usage: `bun run seed [options]`, see `bun run seed --help`.
 //
 // Every seeded user's name starts with `seed_` and every seeded bulletin id with `5eed5eed`,
 // so a rerun replaces only seeded data and `--clean` removes it.

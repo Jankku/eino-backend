@@ -22,6 +22,7 @@
   },
   "settings": {
     "n": {
+      "version": ">=24.10.0",
       "tryExtensions": [".ts", ".js", ".json", ".node"],
       "resolverConfig": {
         "mainFiles": ["index"]

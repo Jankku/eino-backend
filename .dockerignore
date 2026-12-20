@@ -4,3 +4,6 @@ Dockerfile
 .env
 .git
 .gitignore
+dist
+profilepicture
+share
