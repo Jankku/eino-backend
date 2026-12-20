@@ -6,6 +6,15 @@ const argon2Options = {
 
 const isBcryptHash = (hash: string): boolean => /^\$2[ab]\$/.test(hash);
 
+const BCRYPT_MAX_BYTES = 72;
+
+// The bcrypt library that created legacy hashes ignored bytes past 72. Bun pre-hashes
+// longer passwords instead, so they're truncated here to keep verifying as before.
+const toBcryptInput = (password: string): string | Buffer => {
+  const bytes = Buffer.from(password, 'utf8');
+  return bytes.length > BCRYPT_MAX_BYTES ? bytes.subarray(0, BCRYPT_MAX_BYTES) : password;
+};
+
 export const generatePasswordHash = (password: string): Promise<string> =>
   Bun.password.hash(password, argon2Options);
 
@@ -21,7 +30,10 @@ export const verifyPassword = async (password: string, hash?: string): Promise<b
     // Always run both KDFs, including for missing accounts, while legacy bcrypt
     // credentials are being migrated (legacy bcrypt cost: 12). Keep dummy costs
     // aligned with stored credentials. Dummy results must never authenticate.
-    const bcryptMatches = await Bun.password.verify(password, bcryptHash ? hash : dummyBcryptHash);
+    const bcryptMatches = await Bun.password.verify(
+      toBcryptInput(password),
+      bcryptHash ? hash : dummyBcryptHash,
+    );
     const argon2Matches = await Bun.password.verify(password, argon2Hash ? hash : dummyArgon2Hash);
     return (bcryptHash && bcryptMatches) || (argon2Hash && argon2Matches);
   } catch {
@@ -29,8 +41,7 @@ export const verifyPassword = async (password: string, hash?: string): Promise<b
   }
 };
 
-// bcrypt cannot authenticate the suffix at or beyond its 72-byte boundary, and Bun
-// pre-hashes longer passwords, so they no longer verify against legacy hashes.
+// bcrypt cannot authenticate the suffix at or beyond its 72-byte boundary.
 // Those accounts need an explicit password reset to establish an Argon2 credential.
 export const shouldUpgradePassword = (password: string, hash: string): boolean =>
-  isBcryptHash(hash) && Buffer.byteLength(password, 'utf8') < 72;
+  isBcryptHash(hash) && Buffer.byteLength(password, 'utf8') < BCRYPT_MAX_BYTES;

@@ -19,6 +19,15 @@ describe('verifyPassword', () => {
     assert.ok(!(await verifyPassword(`${password}x`, hash)));
   });
 
+  test('verifies legacy bcrypt hashes of passwords over 72 bytes like the bcrypt library', async () => {
+    // Created by the bcrypt npm package, which compared only the first 72 bytes.
+    const hash = '$2b$04$ItkMYVE1k2HkkObbA8se/.nVZOTkfufKkEGVX9y9T2YGmyFEaYOl6';
+    const longPassword = `${'ä'.repeat(40)}tail`; // 84 bytes
+    assert.ok(await verifyPassword(longPassword, hash));
+    assert.ok(await verifyPassword(`${'ä'.repeat(36)}other`, hash));
+    assert.ok(!(await verifyPassword(`${'ä'.repeat(35)}x`, hash)));
+  });
+
   test('rejects missing and unknown hashes', async () => {
     assert.ok(!(await verifyPassword(password)));
     assert.ok(!(await verifyPassword(password, 'plaintext')));
