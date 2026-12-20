@@ -1,5 +1,6 @@
 import { MessageChannel, type MessagePort, Worker } from 'node:worker_threads';
 import type { ShareImageInput } from './shareimage.ts';
+import { isCompiled } from './compiled.ts';
 import type { ImageJob, ImageResult } from './imageworker.ts';
 
 // The pool itself failed, rather than the image it was given.
@@ -38,8 +39,11 @@ const startWorker = () => {
   const { port1, port2 } = new MessageChannel();
   let current: Worker;
   try {
-    // bun compile embeds the worker only when its path is a constant.
-    current = new Worker(new URL('imageworker.ts', import.meta.url), {
+    // The worker is a separate entry point of a compiled executable.
+    const workerPath = isCompiled
+      ? './util/imageworker.ts'
+      : new URL('imageworker.ts', import.meta.url);
+    current = new Worker(workerPath, {
       workerData: { port: port2 },
       transferList: [port2],
     });

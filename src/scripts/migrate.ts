@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { runner, type RunnerOption } from 'node-pg-migrate';
 import { config } from '../config.ts';
 import { Logger } from '../util/logger.ts';
+import { isCompiled } from '../util/compiled.ts';
 
 // node-pg-migrate doesn't export its loader types.
 type MigrationLoader = Extract<
@@ -16,8 +17,11 @@ const actionsByName = new Map(
   Object.entries(modules).map(([file, actions]) => [file.split('/').at(-1)!, actions]),
 );
 
-// node-pg-migrate lists this directory for migration names. bun compile embeds it with --asset.
-const dir = fileURLToPath(new URL('../../migrations', import.meta.url));
+// node-pg-migrate lists this directory for migration names. In a compiled executable, it's
+// embedded with --asset at the root.
+const dir = isCompiled
+  ? '/$bunfs/root/migrations'
+  : fileURLToPath(new URL('../../migrations', import.meta.url));
 
 export const migrateUp = () =>
   runner({
