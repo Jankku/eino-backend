@@ -14,7 +14,7 @@ services:
       database:
         condition: service_healthy
     volumes:
-      - profilepicture:/home/bun/eino/profilepicture/
+      - profilepicture:/app/profilepicture/
 
   database:
     container_name: database

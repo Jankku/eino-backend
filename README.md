@@ -81,7 +81,7 @@ $ docker compose up -d
 
 Create the admin account.
 ```
-$ docker compose exec app bun run create-admin
+$ docker compose exec app /app/eino create-admin
 ```
 
 ## Development seed data

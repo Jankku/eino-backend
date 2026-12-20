@@ -1,18 +1,21 @@
-FROM oven/bun:1-alpine AS dependencies
-WORKDIR /home/bun/eino
+FROM oven/bun:1 AS build
+WORKDIR /build
 COPY package.json bun.lock ./
-RUN bun install --frozen-lockfile --production
+RUN bun install --frozen-lockfile
+COPY tsconfig.json ./
+COPY src ./src
+COPY migrations ./migrations
+RUN bun compile --production --asset migrations --outfile /app/eino \
+      src/main.ts src/util/imageworker.ts \
+ && mkdir /app/profilepicture /app/share
 
-FROM oven/bun:1-alpine
-WORKDIR /home/bun/eino
-RUN mkdir -p /home/bun/eino/profilepicture && chown -R bun:bun /home/bun/eino
-COPY --chown=bun:bun package.json tsconfig.json docker-entrypoint.sh ./
-COPY --chown=bun:bun --from=dependencies /home/bun/eino/node_modules ./node_modules
-COPY --chown=bun:bun src ./src
-COPY --chown=bun:bun migrations ./migrations
-USER bun
+FROM gcr.io/distroless/cc-debian12
+WORKDIR /app
+# The uid of the previous node image, which owns the existing profile picture volume.
+COPY --from=build --chown=1000:1000 /app /app
+USER 1000:1000
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
-  CMD wget -qO /dev/null "http://127.0.0.1:${PORT:-5000}/api/v2/health" || exit 1
+  CMD ["/app/eino", "healthcheck"]
 
-ENTRYPOINT ["/home/bun/eino/docker-entrypoint.sh"]
+ENTRYPOINT ["/app/eino"]
