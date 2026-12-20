@@ -6,9 +6,9 @@
 // so a rerun replaces only seeded data and `--clean` removes it.
 import * as fs from 'node:fs/promises';
 import { parseArgs } from 'node:util';
+import { createCanvas, loadImage } from '@napi-rs/canvas';
 import monitor from 'pg-monitor';
 import type { ITask } from 'pg-promise';
-import sharp from 'sharp';
 import { config } from '../config.ts';
 import { db, pgp } from '../db/config.ts';
 import { auditAction, type AuditAction } from '../db/audit.ts';
@@ -939,7 +939,9 @@ const createProfilePicture = async (username: string) => {
     <text x="150" y="190" font-size="140" font-family="sans-serif" fill="#fff" text-anchor="middle">${initial.replaceAll(/[<>&"]/g, '')}</text>
   </svg>`;
   const picturePath = generateProfilePicturePath();
-  await fs.writeFile(picturePath, await sharp(Buffer.from(svg)).avif().toBuffer());
+  const canvas = createCanvas(300, 300);
+  canvas.getContext('2d').drawImage(await loadImage(Buffer.from(svg)), 0, 0);
+  await fs.writeFile(picturePath, await canvas.encode('avif', { quality: 50 }));
   return picturePath;
 };
 

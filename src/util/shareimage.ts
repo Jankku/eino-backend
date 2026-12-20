@@ -1,16 +1,19 @@
 import { createCanvas, GlobalFonts, loadImage, type SKRSContext2D } from '@napi-rs/canvas';
 import { DateTime } from 'luxon';
-import sharp from 'sharp';
-import { getFontPath } from './share.ts';
+import pacifico from '../fonts/pacifico.ttf' with { type: 'file' };
+import robotoRegular from '../fonts/roboto-regular.ttf' with { type: 'file' };
+import robotoBold from '../fonts/roboto-bold.ttf' with { type: 'file' };
 
-const registerFont = (file: string, family: string, weight: string) => {
-  if (!GlobalFonts.registerFromPath(getFontPath(file), family, { weight })) {
+// Read through Bun.file, which also reads files embedded in a compiled executable.
+const registerFont = async (file: string, family: string, weight: string) => {
+  const font = Buffer.from(await Bun.file(file).bytes());
+  if (!GlobalFonts.register(font, family, { weight })) {
     throw new Error(`Failed to register font ${file}`);
   }
 };
-registerFont('pacifico.ttf', 'Pacifico', '400');
-registerFont('roboto-regular.ttf', 'Roboto', '400');
-registerFont('roboto-bold.ttf', 'Roboto', '700');
+await registerFont(pacifico, 'Pacifico', '400');
+await registerFont(robotoRegular, 'Roboto', '400');
+await registerFont(robotoBold, 'Roboto', '700');
 
 const WIDTH = 700;
 const HEIGHT = 500;
@@ -173,8 +176,5 @@ export const renderShareImage = async ({
   ctx.lineWidth = 2;
   ctx.strokeRect(1, 1, WIDTH - 2, HEIGHT - 2);
 
-  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-  return sharp(pixels, { raw: { width: canvas.width, height: canvas.height, channels: 4 } })
-    .avif({ effort: 1 })
-    .toBuffer();
+  return canvas.encode('avif', { quality: 50, speed: 8 });
 };

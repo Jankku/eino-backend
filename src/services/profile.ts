@@ -15,7 +15,7 @@ import { Logger } from '../util/logger.ts';
 import { getAllBooks, getTop10BookTitles } from '../db/books.ts';
 import { getAllMovies, getTop10MovieTitles } from '../db/movies.ts';
 import { generateShareId, getShareItemPath, removeShareImage } from '../util/share.ts';
-import { renderShareImage } from '../util/shareimagepool.ts';
+import { ImagePoolError, renderProfilePicture, renderShareImage } from '../util/imagepool.ts';
 import { createShare, getSharesByUserId } from '../db/share.ts';
 import { getProfileDataV2 } from '../db/profile.ts';
 import type {
@@ -40,7 +40,6 @@ import {
   profilePictureLimits,
   removeRetiredProfilePicture,
 } from '../util/profilepicture.ts';
-import sharp from 'sharp';
 import { verifyPassword } from '../util/password.ts';
 
 /**
@@ -164,7 +163,7 @@ export const generateShareImage = async (
   let profilePicture: Buffer | undefined;
   if (profilePicturePath) {
     try {
-      profilePicture = await sharp(profilePicturePath).jpeg().toBuffer();
+      profilePicture = await fs.readFile(profilePicturePath);
     } catch (error) {
       Logger.warn("Couldn't load profile picture for share image", { error });
     }
@@ -311,15 +310,9 @@ export const saveProfilePicture = async (req: Request, res: TypedResponse) => {
 
   let image: Buffer;
   try {
-    image = await sharp(file.buffer, {
-      limitInputPixels: profilePictureLimits.inputPixels,
-      animated: false,
-      pages: 1,
-    })
-      .resize({ width: 300, height: 300, fit: 'cover' })
-      .avif()
-      .toBuffer();
+    image = await renderProfilePicture(file.buffer);
   } catch (error) {
+    if (error instanceof ImagePoolError) throw error;
     if (error instanceof Error && error.message.includes('pixel limit')) {
       throw new ErrorWithStatus(
         422,

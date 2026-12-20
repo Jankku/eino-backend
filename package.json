@@ -45,7 +45,7 @@
     "pg-monitor": "^3.1.0",
     "pg-promise": "^12.9.0",
     "qrcode": "^1.5.4",
-    "sharp": "^0.35.6",
+    "swagger-ui-dist": "^5.36.0",
     "swagger-ui-express": "^5.0.1",
     "winston": "^3.19.0",
     "zod": "^4.6.7"

@@ -15,6 +15,7 @@ import { bulletinsRouter } from './bulletins/index.ts';
 import { cspRouter } from './csp/index.ts';
 import { openApiDocument } from '../docs/index.ts';
 import { swaggerUiCss, swaggerUiFavicon } from '../docs/swagger-theme.ts';
+import { serveSwaggerAssets } from '../docs/swagger-assets.ts';
 import { db } from '../db/config.ts';
 import { Logger } from '../util/logger.ts';
 import { ErrorWithStatus } from '../util/errorhandler.ts';
@@ -28,8 +29,10 @@ const swaggerUiOptions = {
   swaggerOptions: { persistAuthorization: true },
 } satisfies swaggerUi.SwaggerUiOptions;
 
-// serveFiles serves the init script that reads swaggerOptions.
-routerV2.use('/docs', swaggerUi.serveFiles(openApiDocument, swaggerUiOptions));
+// serveFiles' first handler serves the init script that reads swaggerOptions. Its second
+// serves swagger-ui-dist from disk, which a compiled executable doesn't have.
+const [serveSwaggerInit] = swaggerUi.serveFiles(openApiDocument, swaggerUiOptions);
+routerV2.use('/docs', serveSwaggerInit, serveSwaggerAssets);
 routerV2.get('/docs', swaggerUi.setup(openApiDocument, swaggerUiOptions));
 routerV2.get('/docs.json', (_, res) => {
   res.json(openApiDocument);

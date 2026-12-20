@@ -12,7 +12,7 @@ import closeWithGrace from 'close-with-grace';
 import { initDiscordAuditProcessing, stopDiscordAuditProcessing } from './services/audit.ts';
 import { createProfilePictureDir } from './util/profilepicture.ts';
 import { initRoleMap } from './db/role.ts';
-import { closeShareImagePool } from './util/shareimagepool.ts';
+import { closeImagePool } from './util/imagepool.ts';
 import { createServer } from 'node:http';
 import { configureZod } from './util/zod.ts';
 
@@ -98,7 +98,7 @@ const grace = closeWithGrace({ logger: Logger }, async ({ err }) => {
   });
 
   await cleanup('Discord audit processor', stopDiscordAuditProcessing);
-  await cleanup('share image pool', closeShareImagePool);
+  await cleanup('image pool', closeImagePool);
   await cleanup('password reset jobs', waitForPasswordResetJobs);
   await cleanup('security audit jobs', waitForSecurityAudits);
   await cleanup('database pool', () => db.$pool.end());

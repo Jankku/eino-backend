@@ -1,9 +1,12 @@
 import { MessageChannel, type MessagePort, Worker } from 'node:worker_threads';
 import type { ShareImageInput } from './shareimage.ts';
-import type { ShareImageResult } from './shareimageworker.ts';
+import type { ImageJob, ImageResult } from './imageworker.ts';
+
+// The pool itself failed, rather than the image it was given.
+export class ImagePoolError extends Error {}
 
 type RenderTask = {
-  input: ShareImageInput;
+  job: ImageJob;
   promise: Promise<Buffer>;
   resolve: (image: Buffer) => void;
   reject: (error: unknown) => void;
@@ -35,13 +38,11 @@ const startWorker = () => {
   const { port1, port2 } = new MessageChannel();
   let current: Worker;
   try {
-    current = new Worker(
-      new URL(
-        import.meta.url.endsWith('.ts') ? './shareimageworker.ts' : './shareimageworker.js',
-        import.meta.url,
-      ),
-      { workerData: { port: port2 }, transferList: [port2] },
-    );
+    // bun compile embeds the worker only when its path is a constant.
+    current = new Worker(new URL('imageworker.ts', import.meta.url), {
+      workerData: { port: port2 },
+      transferList: [port2],
+    });
   } catch (error) {
     port1.close();
     port2.close();
@@ -50,7 +51,7 @@ const startWorker = () => {
   worker = current;
   port = port1;
   // Render results use a dedicated port, separate from Node's watch-mode messages.
-  port1.on('message', (result: ShareImageResult) => {
+  port1.on('message', (result: ImageResult) => {
     if (worker !== current || !active) return;
     const task = active;
     active = undefined;
@@ -65,7 +66,7 @@ const startWorker = () => {
   });
   current.once('exit', (code) => {
     if (worker !== current) return;
-    rejectPending(new Error(`Share image worker exited unexpectedly (${code})`));
+    rejectPending(new ImagePoolError(`Image worker exited unexpectedly (${code})`));
     void releaseWorker();
   });
 };
@@ -84,27 +85,32 @@ const runNext = () => {
     if (!worker) startWorker();
     worker!.ref();
     port!.ref();
-    port!.postMessage(active.input);
+    port!.postMessage(active.job);
   } catch (error) {
     rejectPending(error);
     void releaseWorker();
   }
 };
 
-export const renderShareImage = (input: ShareImageInput): Promise<Buffer> => {
-  if (closing) return Promise.reject(new Error('Share image worker is closed'));
-  if (queue.length >= 8) return Promise.reject(new Error('Share image queue is full'));
+const enqueue = (job: ImageJob): Promise<Buffer> => {
+  if (closing) return Promise.reject(new ImagePoolError('Image worker is closed'));
+  if (queue.length >= 8) return Promise.reject(new ImagePoolError('Image queue is full'));
   const { promise, resolve, reject } = Promise.withResolvers<Buffer>();
-  queue.push({ input, promise, resolve, reject });
+  queue.push({ job, promise, resolve, reject });
   if (!active) runNext();
   return promise;
 };
 
-export const closeShareImagePool = async (): Promise<void> => {
+export const renderShareImage = (input: ShareImageInput) => enqueue({ type: 'share', input });
+
+export const renderProfilePicture = (image: Uint8Array) =>
+  enqueue({ type: 'profilePicture', image });
+
+export const closeImagePool = async (): Promise<void> => {
   closing = true;
-  // The pool closes after the HTTP server, so queued renders belong to disconnected
+  // The pool closes after the HTTP server, so queued jobs belong to disconnected
   // requests. Rejecting them stops their handlers before they write shares.
-  const error = new Error('Share image worker is closed');
+  const error = new ImagePoolError('Image worker is closed');
   for (const task of queue.splice(0)) task.reject(error);
   // Let native canvas calls finish before terminating their worker.
   await active?.promise.catch(() => {});
