@@ -1,6 +1,7 @@
 import type { Request } from 'express';
 import type { TypedResponse } from '../util/zod.ts';
 import { success } from '../util/response.ts';
+import { fromDate } from '../util/date.ts';
 import { db } from '../db/config.ts';
 import { Logger } from '../util/logger.ts';
 import {
@@ -12,7 +13,6 @@ import {
 } from '../db/bulletins.ts';
 import { getUserById } from '../db/users.ts';
 import { countUnusedBackupCodes } from '../db/backupcodes.ts';
-import { DateTime } from 'luxon';
 
 export const publicBulletins = async (_: Request, res: TypedResponse) => {
   const bulletins = await db.task('publicBulletins', async (t) => await getPublicBulletins(t));
@@ -49,12 +49,14 @@ export const userBulletins = async (_: Request, res: TypedResponse) => {
           return Boolean(user.email && !user.email_verified_on);
         }
         case 'account_anniversary': {
-          // Same calendar day in a later year. Luxon moves 29 February to 28 February in
+          // Same calendar day in a later year. Temporal moves 29 February to 28 February in
           // non-leap years.
-          const now = DateTime.now();
-          const created = DateTime.fromJSDate(user.created_on);
+          const now = Temporal.Now.plainDateISO();
+          const created = fromDate(user.created_on)
+            .toZonedDateTimeISO(Temporal.Now.timeZoneId())
+            .toPlainDate();
           const years = now.year - created.year;
-          return years >= 1 && created.plus({ years }).hasSame(now, 'day');
+          return years >= 1 && created.add({ years }).equals(now);
         }
         default: {
           Logger.warn(`Unknown bulletin condition: ${condition}`);

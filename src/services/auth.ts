@@ -1,6 +1,7 @@
 import type { Request } from 'express';
 import type { ITask } from 'pg-promise';
 import type { z } from 'zod';
+import { fromDate, toDate } from '../util/date.ts';
 import {
   disableTOTP,
   enableTOTP,
@@ -42,7 +43,6 @@ import type {
 import { addVerification, deleteVerifications, findVerification } from '../db/verification.ts';
 import { dummyEmailVerification, generateTOTP, validateEmailOTP } from '../util/totp.ts';
 import QRCode from 'qrcode';
-import { DateTime } from 'luxon';
 import { isVerificationExpired } from '../util/verification.ts';
 import { sendEmail } from '../util/email.ts';
 import { reserveEmailSend } from '../util/emailthrottle.ts';
@@ -303,7 +303,7 @@ const sendPasswordResetEmail = async (email: string, req: Request, res: TypedRes
         digits,
         period,
         created_on,
-        expires_on: DateTime.fromJSDate(created_on).plus({ minutes: 15 }).toJSDate(),
+        expires_on: toDate(fromDate(created_on).add({ minutes: 15 })),
       });
 
       return { user, otp };

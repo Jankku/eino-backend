@@ -1,5 +1,4 @@
 import { createCanvas, GlobalFonts, loadImage, type SKRSContext2D } from '@napi-rs/canvas';
-import { DateTime } from 'luxon';
 import pacifico from '../fonts/pacifico.ttf' with { type: 'file' };
 import robotoRegular from '../fonts/roboto-regular.ttf' with { type: 'file' };
 import robotoBold from '../fonts/roboto-bold.ttf' with { type: 'file' };
@@ -170,7 +169,9 @@ export const renderShareImage = async ({
   ctx.fillStyle = colors.muted;
   ctx.font = '400 11px Roboto';
   ctx.textAlign = 'right';
-  ctx.fillText(`Shared ${DateTime.now().setLocale('en').toFormat('d LLL yyyy')}`, WIDTH - 19, 475);
+  const today = Temporal.Now.plainDateISO();
+  const month = today.toLocaleString('en', { month: 'short' });
+  ctx.fillText(`Shared ${today.day} ${month} ${today.year}`, WIDTH - 19, 475);
 
   ctx.strokeStyle = colors.accent;
   ctx.lineWidth = 2;

@@ -1,6 +1,7 @@
 import type { Request } from 'express';
 import { success } from '../util/response.ts';
 import { ErrorWithStatus, SecurityErrorWithStatus } from '../util/errorhandler.ts';
+import { toDate } from '../util/date.ts';
 import { generateTOTP, validateEmailOTP } from '../util/totp.ts';
 import { sendTwoFactorNotice, verifyTwoFactorCode } from '../util/twofactor.ts';
 import { countUnusedBackupCodes } from '../db/backupcodes.ts';
@@ -19,7 +20,6 @@ import {
 } from '../db/users.ts';
 import type { TypedResponse } from '../util/zod.ts';
 import type { updateEmailSchema, verifyEmailSchema } from '../routes/email/index.ts';
-import { DateTime } from 'luxon';
 import { isVerificationExpired } from '../util/verification.ts';
 import { sendEmail } from '../util/email.ts';
 import { backupCodeUsedTemplate, confirmEmailTemplate } from '../util/emailtemplates.ts';
@@ -136,7 +136,7 @@ export const sendConfirmationEmail = async (_req: Request, res: TypedResponse) =
       user_id: userId,
       type: 'email',
       target: totp.label,
-      expires_on: DateTime.now().plus({ minutes: 15 }).toJSDate(),
+      expires_on: toDate(Temporal.Now.instant().add({ minutes: 15 })),
     });
 
     return { send: true, email: user.email, otp: totp.otp } as const;

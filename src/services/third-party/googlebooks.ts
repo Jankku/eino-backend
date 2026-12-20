@@ -1,11 +1,23 @@
 import { z } from 'zod';
 import { cachified } from '@epic-web/cachified';
 import { bookFormSchema, type BookFormSchema } from '../../db/model/book.ts';
-import { DateTime } from 'luxon';
 import { languageCodeSchema } from '../../util/zodschema.ts';
 import { config } from '../../config.ts';
 import { fetchJson } from '../../util/http.ts';
 import { cache, getCacheKey } from '../../util/cache.ts';
+
+// A date, year-month or year, such as 2004-03-12, 2004-03 or 2004.
+const publishedYear = (value: string): number => {
+  try {
+    return Temporal.PlainDate.from(value).year;
+  } catch {
+    try {
+      return Temporal.PlainYearMonth.from(value).year;
+    } catch {
+      return /^\d{4}$/.test(value) ? Number(value) : Temporal.Now.plainDateISO().year;
+    }
+  }
+};
 
 const googleBooksSchema = z.object({
   items: z.array(
@@ -14,14 +26,7 @@ const googleBooksSchema = z.object({
         title: z.string(),
         authors: z.array(z.string()),
         publisher: z.string().optional().default(''),
-        publishedDate: z.string().transform((value) => {
-          const isoDate = DateTime.fromISO(value);
-          if (isoDate.isValid) {
-            return isoDate;
-          }
-          const isoYear = DateTime.fromFormat(value, 'yyyy');
-          return isoYear.isValid ? isoYear : DateTime.now();
-        }),
+        publishedDate: z.string().transform((value) => ({ year: publishedYear(value) })),
         industryIdentifiers: z.array(
           z.object({ type: z.enum(['ISBN_10', 'ISBN_13']), identifier: z.string() }),
         ),

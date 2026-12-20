@@ -4,7 +4,6 @@ import { cache, stringArrayCacheSchema, getCacheKey } from '../../util/cache.ts'
 import { bookFormSchema, type BookFormSchema } from '../../db/model/book.ts';
 import type { LanguageCode } from '../../util/languages.ts';
 import { languageCodeSchema } from '../../util/zodschema.ts';
-import { DateTime } from 'luxon';
 import { Logger } from '../../util/logger.ts';
 import { fetchJson } from '../../util/http.ts';
 
@@ -18,10 +17,10 @@ const numberOrZero = (value: string | undefined) => {
 
 const numberOrCurrentYear = (value: string | undefined) => {
   if (!value) {
-    return DateTime.now().year;
+    return Temporal.Now.plainDateISO().year;
   }
   const parsed = Number(value);
-  return Number.isNaN(parsed) ? DateTime.now().year : parsed;
+  return Number.isNaN(parsed) ? Temporal.Now.plainDateISO().year : parsed;
 };
 
 const openLibraryEditionSchema = z.object({

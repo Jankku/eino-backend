@@ -1,4 +1,4 @@
-import { DateTime } from 'luxon';
+import { parseIsoUtc } from './date.ts';
 import { z } from 'zod';
 
 const isDate = (value: unknown): value is Date =>
@@ -19,8 +19,7 @@ const dateValue = (value: unknown): number | undefined => {
     (value.length > 10 && value[10] !== 'T')
   )
     return undefined;
-  const date = DateTime.fromISO(value, { zone: 'utc' });
-  return date.isValid ? date.toMillis() : undefined;
+  return parseIsoUtc(value)?.epochMilliseconds;
 };
 
 export const parseFilter = ({

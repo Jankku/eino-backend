@@ -1,6 +1,6 @@
 import type { ITask } from 'pg-promise';
-import { DateTime } from 'luxon';
 import { roleIdToName } from '../util/role.ts';
+import { fromDate, toDate } from '../util/date.ts';
 import type { DbBulletin } from './bulletins.ts';
 import type { DbAudit } from './audit.ts';
 import {
@@ -8,6 +8,9 @@ import {
   type SecurityEventAction,
   securityEventsWhere,
 } from './securityevents.ts';
+
+const startOfUtcDay = (date: Temporal.PlainDate): Date =>
+  toDate(date.toZonedDateTime('UTC').toInstant());
 
 export const getAdminOverview = async (
   t: ITask<unknown>,
@@ -40,11 +43,11 @@ export const getAdminOverview = async (
   const { generated_on } = await t.one<{ generated_on: Date }>(
     'SELECT CURRENT_TIMESTAMP AS generated_on',
   );
-  const today = DateTime.fromJSDate(generated_on, { zone: 'utc' }).startOf('day');
+  const today = fromDate(generated_on).toZonedDateTimeISO('UTC').toPlainDate();
   const start = period.start_date
-    ? DateTime.fromISO(period.start_date, { zone: 'utc' })
-    : today.minus({ days: 29 });
-  const end = period.end_date ? DateTime.fromISO(period.end_date, { zone: 'utc' }) : today;
+    ? Temporal.PlainDate.from(period.start_date)
+    : today.subtract({ days: 29 });
+  const end = period.end_date ? Temporal.PlainDate.from(period.end_date) : today;
 
   const counts = await t.one<OverviewCounts>(
     `SELECT u.*, b.*, m.*, n.*
@@ -71,7 +74,7 @@ export const getAdminOverview = async (
          COUNT(*) FILTER (WHERE start_date > CURRENT_TIMESTAMP) AS scheduled_bulletins
        FROM bulletins WHERE end_date >= CURRENT_TIMESTAMP AND end_date >= start_date
      ) n`,
-    [start.toJSDate(), end.plus({ days: 1 }).toJSDate()],
+    [startOfUtcDay(start), startOfUtcDay(end.add({ days: 1 }))],
   );
 
   const securityCounts = await t.any<{ action: SecurityEventAction; count: number }>(
@@ -105,7 +108,7 @@ export const getAdminOverview = async (
     `SELECT id, actor_user_id, username, action, table_name, record_id, created_on
      FROM audit_log WHERE created_on >= $1 AND created_on <= CURRENT_TIMESTAMP
      ORDER BY created_on DESC, id DESC LIMIT 5`,
-    [today.toJSDate()],
+    [startOfUtcDay(today)],
   );
   const bulletins = await t.any<DbBulletin & { status: 'active' | 'scheduled' }>(
     `SELECT *, CASE WHEN start_date <= CURRENT_TIMESTAMP THEN 'active' ELSE 'scheduled' END AS status
@@ -115,7 +118,7 @@ export const getAdminOverview = async (
 
   return {
     generated_on,
-    period: { start_date: start.toISODate(), end_date: end.toISODate(), timezone: 'UTC' },
+    period: { start_date: start.toString(), end_date: end.toString(), timezone: 'UTC' },
     users: { total: counts.total_users, registered: counts.registered_users },
     books: { total: counts.total_books, added: counts.added_books },
     movies: { total: counts.total_movies, added: counts.added_movies },

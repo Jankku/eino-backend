@@ -1,6 +1,6 @@
 import type { ITask } from 'pg-promise';
-import { DateTime } from 'luxon';
 import { pgp } from './config.ts';
+import { parseIsoUtc, toDate } from '../util/date.ts';
 import type { ListQuery, PaginatedResponse, Pagination } from '../util/pagination.ts';
 
 export const paginationMode = new pgp.txMode.TransactionMode({
@@ -23,13 +23,16 @@ type PageOptions = ListOptions & { pagination: Pagination };
 const dateFilterSql = (column: string, operator: string, value: string): string => {
   if (value.length === 10) {
     return pgp.as.format(`WHERE (${column} AT TIME ZONE $1)::date ${operator} $2::date`, [
-      DateTime.local().zoneName,
+      Temporal.Now.timeZoneId(),
       value,
     ]);
   }
 
+  // parseFilter only keeps values that parse.
+  const instant = parseIsoUtc(value);
+  if (!instant) throw new Error(`Invalid date filter value ${value}`);
   return pgp.as.format(`WHERE date_trunc('milliseconds', ${column}) ${operator} $1::timestamptz`, [
-    DateTime.fromISO(value, { zone: 'utc' }).toJSDate(),
+    toDate(instant),
   ]);
 };
 
