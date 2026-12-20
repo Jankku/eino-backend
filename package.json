@@ -39,7 +39,6 @@
     "jsonwebtoken": "^9.0.3",
     "lru-cache": "^11.6.2",
     "luxon": "^3.7.2",
-    "mailtrap": "^6.3.1",
     "multer": "^2.5.0",
     "node-pg-migrate": "^9.0.1",
     "otpauth": "^9.6.0",
