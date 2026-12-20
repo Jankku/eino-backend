@@ -10,7 +10,7 @@ RUN bun build --compile --minify --sourcemap --bytecode --format=esm --asset mig
  && mkdir /app/profilepicture /app/share
 
 # Not base: the @napi-rs/canvas addon needs the C++ runtime that only cc has.
-FROM gcr.io/distroless/cc-debian12
+FROM gcr.io/distroless/cc-debian13
 WORKDIR /app
 # The uid of the previous node image, which owns the existing profile picture volume.
 COPY --from=build --chown=1000:1000 /app /app
