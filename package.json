@@ -14,11 +14,11 @@
   "scripts": {
     "start": "bun ./src/app.ts",
     "dev": "bun --watch ./src/app.ts",
-    "typecheck": "tsc --noEmit && tsc -p test",
-    "lint": "oxlint src migrations test",
-    "lint:fix": "oxlint --fix src migrations test",
-    "format": "oxfmt ./src",
-    "format:check": "oxfmt --check ./src",
+    "typecheck": "bun check && bun check -p test",
+    "lint": "bun lint src migrations test",
+    "lint:fix": "bun lint --fix src migrations test",
+    "format": "bun fmt src",
+    "format:check": "bun fmt --check src",
     "migrate": "bun ./node_modules/node-pg-migrate/bin/node-pg-migrate.js -m migrations",
     "create-admin": "bun ./src/scripts/createadmin.ts",
     "seed": "bun ./src/scripts/seed.ts",
@@ -53,6 +53,7 @@
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
+    "@types/bun": "^1.5.0",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",
@@ -64,12 +65,7 @@
     "eslint-plugin-security": "^4.2.1",
     "fast-check": "5.0.1",
     "husky": "^9.1.7",
-    "oxfmt": "^0.83.0",
-    "oxlint": "^1.98.0",
-    "oxlint-tsgolint": "^7.1.2000",
-    "pin-github-action": "^3.5.2",
-    "typescript": "^7.1.2",
-    "@types/bun": "^1.5.0"
+    "pin-github-action": "^3.5.2"
   },
   "commitlint": {
     "extends": [
@@ -77,9 +73,6 @@
     ]
   },
   "engines": {
-    "bun": ">=1.4.0"
-  },
-  "trustedDependencies": [
-    "unrs-resolver"
-  ]
+    "bun": ">=1.5.0"
+  }
 }

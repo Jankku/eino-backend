@@ -2,7 +2,6 @@
   "eslint.enable": false,
   "prettier.enable": false,
   "editor.defaultFormatter": "oxc.oxc-vscode",
-  "js/ts.tsdk.path": "node_modules/typescript/lib",
   "[typescript]": {
     "editor.defaultFormatter": "oxc.oxc-vscode"
   }
