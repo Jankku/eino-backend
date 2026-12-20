@@ -12,7 +12,7 @@
   },
   "main": "./src/app.ts",
   "scripts": {
-    "build": "bun build --compile --minify --sourcemap --bytecode --format=esm --asset migrations --outfile dist/eino src/main.ts src/util/imageworker.ts",
+    "build": "bun build --compile --trim --minify --sourcemap --bytecode --format=esm --asset migrations --outfile dist/eino src/main.ts src/util/imageworker.ts",
     "start": "bun ./src/app.ts",
     "dev": "bun --watch ./src/app.ts",
     "typecheck": "bun check && bun check -p test",
