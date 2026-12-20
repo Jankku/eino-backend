@@ -12,6 +12,13 @@ describe('verifyPassword', () => {
     assert.ok(!(await verifyPassword(`${password}x`, hash)));
   });
 
+  test('verifies argon2id hashes with parameters in any order', async () => {
+    const standardHash = await generatePasswordHash(password);
+    const hash = standardHash.replace('m=26624,t=2,p=1', 'm=26624,p=1,t=2');
+    assert.ok(await verifyPassword(password, hash));
+    assert.ok(!(await verifyPassword(`${password}x`, hash)));
+  });
+
   test('verifies legacy bcrypt hashes', async () => {
     const hash = await Bun.password.hash(password, { algorithm: 'bcrypt', cost: 4 });
     assert.ok(await verifyPassword(password, hash));

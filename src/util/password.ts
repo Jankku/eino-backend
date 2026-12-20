@@ -18,6 +18,22 @@ const toBcryptInput = (password: string): string | Buffer => {
 export const generatePasswordHash = (password: string): Promise<string> =>
   Bun.password.hash(password, argon2Options);
 
+// The argon2 library verified parameters in any order, but Bun only accepts m, t, p.
+const toBunArgon2Hash = (hash: string): string => {
+  const parts = hash.split('$');
+  const params = new Map(
+    parts[3]?.split(',').map((param) => {
+      const [key = '', value = ''] = param.split('=');
+      return [key, value];
+    }),
+  );
+  if (parts.length !== 6 || params.size !== 3 || !['m', 't', 'p'].every((k) => params.has(k))) {
+    return hash;
+  }
+  parts[3] = `m=${params.get('m')},t=${params.get('t')},p=${params.get('p')}`;
+  return parts.join('$');
+};
+
 // Random, non-account credentials generated once with the production KDF settings.
 const dummyArgon2Hash =
   '$argon2id$v=19$m=26624,t=2,p=1$Rc06xlhZZC+3oMMWqZuUfg$4nyyXiCak+maColc7nhoBuiCFlOnRiBKu8Vy7F0L/o8';
@@ -34,10 +50,13 @@ export const verifyPassword = async (password: string, hash?: string): Promise<b
       toBcryptInput(password),
       bcryptHash ? hash : dummyBcryptHash,
     );
-    const argon2Matches = await Bun.password.verify(password, argon2Hash ? hash : dummyArgon2Hash);
+    const argon2Matches = await Bun.password.verify(
+      password,
+      argon2Hash ? toBunArgon2Hash(hash) : dummyArgon2Hash,
+    );
     return (bcryptHash && bcryptMatches) || (argon2Hash && argon2Matches);
-  } catch {
-    throw new Error('Password verification failed');
+  } catch (error) {
+    throw new Error('Password verification failed', { cause: error });
   }
 };
 
