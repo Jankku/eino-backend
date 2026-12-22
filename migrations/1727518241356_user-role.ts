@@ -3,7 +3,7 @@ import type { MigrationBuilder, ColumnDefinitions } from 'node-pg-migrate';
 export const shorthands: ColumnDefinitions | undefined = undefined;
 
 // This migration used to create the admin account from ADMIN_USERNAME and ADMIN_PASSWORD,
-// and its rollback deleted that account. Accounts are now created with `npm run create-admin`.
+// and its rollback deleted that account. Accounts are now created with `bun run create-admin`.
 export async function up(pgm: MigrationBuilder): Promise<void> {
   pgm.createTable('roles', {
     id: { type: 'serial', primaryKey: true },

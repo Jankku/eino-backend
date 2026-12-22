@@ -54,7 +54,7 @@ const startWorker = () => {
   }
   worker = current;
   port = port1;
-  // Render results use a dedicated port, separate from Node's watch-mode messages.
+  // Render results use a dedicated port, separate from the runtime's own messages.
   port1.on('message', (result: ImageResult) => {
     if (worker !== current || !active) return;
     const task = active;

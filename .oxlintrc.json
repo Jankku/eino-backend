@@ -1,5 +1,4 @@
 {
-  "ignorePatterns": ["node_modules/", "dist/"],
   "plugins": ["eslint", "typescript", "import", "unicorn", "node"],
   "jsPlugins": [
     "eslint-plugin-security",
@@ -18,15 +17,6 @@
   "env": {
     "builtin": true,
     "node": true
-  },
-  "settings": {
-    "n": {
-      "version": ">=24.10.0",
-      "tryExtensions": [".ts", ".js", ".json", ".node"],
-      "resolverConfig": {
-        "mainFiles": ["index"]
-      }
-    }
   },
   "overrides": [
     {
@@ -314,9 +304,6 @@
     "node-js/no-process-exit": "error",
     "node-js/no-unpublished-import": "error",
     "node-js/no-unpublished-require": "error",
-    "node-js/no-unsupported-features/es-builtins": "error",
-    "node-js/no-unsupported-features/es-syntax": "error",
-    "node-js/no-unsupported-features/node-builtins": "error",
     "node-js/process-exit-as-throw": "error",
     "node-js/hashbang": "error"
   }

@@ -52,8 +52,6 @@ app.use((req, res, next) => {
     next();
     return;
   }
-  // express types Request as an interface, but it is a real IncomingMessage instance.
-  // oxlint-disable-next-line typescript/no-unsafe-class-instance-assignment
   parseJson(req, res, next);
 });
 

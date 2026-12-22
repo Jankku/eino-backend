@@ -8,7 +8,6 @@
     "types": ["bun"],
     "noEmit": true,
     "allowImportingTsExtensions": true,
-    "esModuleInterop": true,
     "skipLibCheck": true,
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true
