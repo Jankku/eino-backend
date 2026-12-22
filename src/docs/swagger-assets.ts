@@ -19,9 +19,13 @@ export const serveSwaggerAssets: RequestHandler = (req, res, next) => {
   // express.static redirects to.
   const url = new URL(req.originalUrl, 'http://localhost');
   if (req.path === '/' && !url.pathname.endsWith('/')) {
-    return res.redirect(301, `${url.pathname}/${url.search}`);
+    res.redirect(301, `${url.pathname}/${url.search}`);
+    return;
   }
   const asset = assets.get(req.path);
-  if (!asset) return next();
+  if (!asset) {
+    next();
+    return;
+  }
   res.type(path.extname(req.path)).set('Cache-Control', 'public, max-age=86400').send(asset);
 };

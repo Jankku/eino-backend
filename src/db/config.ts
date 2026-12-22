@@ -1,3 +1,4 @@
+// oxlint-disable typescript/no-unsafe-enum-assignment
 import { config } from '../config.ts';
 import pgPromise, { type IInitOptions } from 'pg-promise';
 import monitor from 'pg-monitor';
