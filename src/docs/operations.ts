@@ -478,7 +478,10 @@ export const operations: Operation[] = [
     summary: 'Share user profile',
     auth: 'user',
     input: profile.generateShareImageSchema,
-    responses: { 200: responses.profileShareId },
+    responses: {
+      200: responses.profileShareId,
+      503: { description: 'Image processing is busy; retry later' },
+    },
   },
   {
     method: 'post',

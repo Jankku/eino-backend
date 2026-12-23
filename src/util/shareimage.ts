@@ -82,8 +82,9 @@ export const renderShareImage = async ({
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
   let headerLeft = 27;
-  if (profilePicture) {
-    const image = await loadImage(Buffer.from(profilePicture));
+  // An unreadable picture is left out instead of failing the whole share image.
+  const image = profilePicture && (await loadImage(Buffer.from(profilePicture)).catch(() => {}));
+  if (image) {
     const size = 60;
     const top = 21;
     const sourceSize = Math.min(image.width, image.height);

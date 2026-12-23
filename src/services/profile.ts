@@ -313,6 +313,10 @@ export const saveProfilePicture = async (req: Request, res: TypedResponse) => {
     image = await renderProfilePicture(file.buffer);
   } catch (error) {
     if (error instanceof ImagePoolError) throw error;
+    if (error instanceof ErrorWithStatus) {
+      res.setHeader('Retry-After', '1');
+      throw error;
+    }
     if (error instanceof Error && error.message.includes('pixel limit')) {
       throw new ErrorWithStatus(
         422,

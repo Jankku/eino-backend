@@ -1,10 +1,14 @@
 import { MessageChannel, type MessagePort, Worker } from 'node:worker_threads';
 import type { ShareImageInput } from './shareimage.ts';
 import { isCompiled } from './compiled.ts';
+import { ErrorWithStatus } from './errorhandler.ts';
 import type { ImageJob, ImageResult } from './imageworker.ts';
 
 // The pool itself failed, rather than the image it was given.
 export class ImagePoolError extends Error {}
+
+const workerFailed = (error: unknown) =>
+  new ImagePoolError(`Image worker failed: ${String(error)}`, { cause: error });
 
 type RenderTask = {
   job: ImageJob;
@@ -65,7 +69,7 @@ const startWorker = () => {
   });
   current.once('error', (error) => {
     if (worker !== current) return;
-    rejectPending(error);
+    rejectPending(workerFailed(error));
     void releaseWorker();
   });
   current.once('exit', (code) => {
@@ -91,14 +95,18 @@ const runNext = () => {
     port!.ref();
     port!.postMessage(active.job);
   } catch (error) {
-    rejectPending(error);
+    rejectPending(workerFailed(error));
     void releaseWorker();
   }
 };
 
 const enqueue = (job: ImageJob): Promise<Buffer> => {
   if (closing) return Promise.reject(new ImagePoolError('Image worker is closed'));
-  if (queue.length >= 8) return Promise.reject(new ImagePoolError('Image queue is full'));
+  if (queue.length >= 8) {
+    return Promise.reject(
+      new ErrorWithStatus(503, 'image_error', 'Image processing is busy; try again later'),
+    );
+  }
   const { promise, resolve, reject } = Promise.withResolvers<Buffer>();
   queue.push({ job, promise, resolve, reject });
   if (!active) runNext();
