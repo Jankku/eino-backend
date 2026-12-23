@@ -6,17 +6,10 @@ import { config } from '../../config.ts';
 import { fetchJson } from '../../util/http.ts';
 import { cache, getCacheKey } from '../../util/cache.ts';
 
-// A date, year-month or year, such as 2004-03-12, 2004-03 or 2004.
-const publishedYear = (value: string): number => {
-  try {
-    return Temporal.PlainDate.from(value).year;
-  } catch {
-    try {
-      return Temporal.PlainYearMonth.from(value).year;
-    } catch {
-      return /^\d{4}$/.test(value) ? Number(value) : Temporal.Now.plainDateISO().year;
-    }
-  }
+// Every format starts with the year, such as 2004-03-12, 2004-03 or 2004.
+export const publishedYear = (value: string): number => {
+  const year = Number(value.slice(0, 4));
+  return year >= 1000 ? year : Temporal.Now.plainDateISO().year;
 };
 
 const googleBooksSchema = z.object({

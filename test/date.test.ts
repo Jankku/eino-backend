@@ -17,6 +17,24 @@ describe('parseIsoUtc', () => {
     assert.equal(parse('2026-01-01T00:30-01:00'), '2026-01-01T01:30:00Z');
   });
 
+  test('reads hour 24 as midnight of the next day', () => {
+    assert.equal(parse('2026-01-01T24:00:00Z'), '2026-01-02T00:00:00Z');
+    assert.equal(parse('2026-12-31T24:00'), '2027-01-01T00:00:00Z');
+    assert.equal(parse('2026-01-01T24:00:00.000+02:00'), '2026-01-01T22:00:00Z');
+    assert.equal(parse('2026-01-01T24:30'), undefined);
+    assert.equal(parse('2026-01-01T24:00:01Z'), undefined);
+  });
+
+  test('ignores fraction digits beyond nanoseconds', () => {
+    assert.equal(parse('2026-01-01T12:30:15.1234567891Z'), '2026-01-01T12:30:15.123456789Z');
+  });
+
+  test('applies a bracketed time zone that has no offset', () => {
+    assert.equal(parse('2026-01-01T12:30[Asia/Tokyo]'), '2026-01-01T03:30:00Z');
+    assert.equal(parse('2026-01-01T12:30[America/Port-au-Prince]'), '2026-01-01T17:30:00Z');
+    assert.equal(parse('2026-01-01T12:30[Not/AZone]'), undefined);
+  });
+
   test('rejects invalid dates, times and offsets', () => {
     assert.equal(parse('2026-02-30'), undefined);
     assert.equal(parse('2026-01-01T25:00'), undefined);
