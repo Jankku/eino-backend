@@ -106,7 +106,7 @@ export const errorHandler = (errors: unknown, req: Request, res: Response, next:
   }
 
   Logger.error('Unhandled request error', {
-    error: errors instanceof Error ? errors.stack : typeof errors,
+    error: errors instanceof Error ? (errors.stack ?? String(errors)) : typeof errors,
   });
   res.status(500).json({
     errors: [{ name: 'internal_server_error', message: 'Internal server error' }],
