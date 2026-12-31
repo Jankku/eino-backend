@@ -33,7 +33,7 @@ import type {
 import { bookSortSchema } from '../db/model/book.ts';
 import { addAudit } from '../db/audit.ts';
 import { fillBookStatuses, type StatusCountRow } from '../util/status.ts';
-import { fetchGoogleBooksByIsbn } from './third-party/googlebooks.ts';
+import { fetchGoogleBooksByIsbn, fetchGoogleBooksImages } from './third-party/googlebooks.ts';
 import { firstNonEmpty } from '../util/promise.ts';
 import { paginationMode } from '../db/pagination.ts';
 
@@ -186,6 +186,7 @@ export const fetchImages = async (_: Request, res: TypedResponse<typeof fetchIma
   const responses = await Promise.allSettled([
     fetchFinnaImages(query, 'book'),
     fetchOpenLibraryImages(query),
+    fetchGoogleBooksImages(query),
   ]);
 
   const images: string[] = responses

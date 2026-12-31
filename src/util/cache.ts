@@ -27,6 +27,7 @@ type ThirdPartyService =
   | 'finna-video'
   | 'tmdb'
   | 'googlebooks-isbn'
+  | 'googlebooks-image'
   | 'openlibrary-isbn'
   | 'openlibrary-image'
   | 'openlibrary-author'

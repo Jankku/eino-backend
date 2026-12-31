@@ -138,7 +138,7 @@ export const fetchOpenLibraryImages = async (query: string): Promise<string[]> =
       const url = new URL('https://openlibrary.org/search.json');
       url.search = new URLSearchParams({
         q: query,
-        limit: '40',
+        limit: '20',
         'fields[]': 'cover_i',
       }).toString();
       const response = await fetchJson(url);
